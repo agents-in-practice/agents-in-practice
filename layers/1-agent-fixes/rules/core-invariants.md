@@ -9,7 +9,7 @@
 
 ## Fix workflow
 
-- Establish cause from a reproduction, logs, source or contract. Read the entire relevant section and check exceptions. Try a representative fix and verify its effect before applying it across all affected paths.
+- Establish cause from a reproduction, logs, source or contract. Read the entire relevant section and check exceptions. When assessing fork changes for upstream or preparing or updating an upstream contribution, take applicable agent instructions (including `AGENTS.md` and `CLAUDE.md`), contribution rules, and templates from the destination's current default branch. Try a representative fix and verify its effect before applying it across all affected paths.
 - Fix repeated defects at their shared cause. Compare alternatives by the state they leave behind, including cost under normal use. Check earlier guarantees before reusing a fix.
 - Fix the failing path. Dropped work, truncation or lowered precision weakens the promise. Identify affected inputs and the loss. Require evidence that a correct fix is impossible or disproportionate before accepting weaker behavior.
 - For internal or unreleased behavior, update callers and remove obsolete paths. Preserve existing external contracts.
