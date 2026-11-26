@@ -1,0 +1,7 @@
+interface:
+  display_name: "Agent Papercuts"
+  short_description: "Capture and review recurring agent friction"
+  default_prompt: "Use $agent-papercuts to review open friction for the current repository and propose one verified disposition at a time."
+
+policy:
+  allow_implicit_invocation: true

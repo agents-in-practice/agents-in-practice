@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DIAGRAM TITLE</title>
+<style>
+/* Near-black and neutral greys as in T3 Code, hairlines, one muted accent. Text reads in a soft grey; only headings and
+   what is chosen are bright. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0a; --surface: #0f0f0f; --sidebar: #030303; /* the top bar, darker than the page as T3 Code's sidebar */
+  --fg: #f0f0f0; /* headings and what is chosen */
+  --text: #c6c6c6; /* everything read */
+  --fg-2: #a3a3a3; --fg-3: #737373;
+  --ink: #d4d4d4; /* the drawing's outlines */
+  --faint: #2e2e2e; --line: #1f1f1f;
+  --accent: #c5ac98; /* the page's own controls */
+  --key: #df9477; /* what the drawing points at; the muted accent would not stand out from the outlines */
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; align-items: center; gap: 16px; padding: 16px 28px; background: var(--sidebar); border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; color: var(--fg); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+header .controls { display: flex; gap: 8px; margin-left: auto; }
+button { background: none; border: 1px solid var(--faint); border-radius: 6px; color: var(--fg-2); font: inherit; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { color: var(--fg); border-color: var(--fg-3); }
+button[aria-pressed="true"] { color: var(--fg); border-color: var(--fg-3); }
+button:disabled { opacity: 0.4; cursor: default; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+svg.diagram { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Line art: thin light strokes over empty fills; the accent marks only what the reader must look at. */
+.diagram .part > :is(rect, path, circle, ellipse, polygon, polyline, line) { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; }
+.diagram .part .fill { fill: var(--bg); }
+.diagram .part .shade { fill: url(#halftone); stroke: none; }
+.diagram .part .cut { fill: url(#hatch); stroke: none; }
+.diagram .part .key { stroke: var(--key); }
+.diagram .part text, .diagram .callout text { fill: var(--fg-2); font-size: 12px; }
+.diagram .part text.title { fill: var(--fg); font-size: 13px; font-weight: 550; }
+.diagram .part text.mono { font: 11.5px ui-monospace, "SF Mono", Menlo, monospace; }
+.diagram .link { fill: none; stroke: var(--fg-3); stroke-width: 1; marker-end: url(#arrow); }
+.diagram .link.async { stroke-dasharray: 4 4; }
+.diagram .link.plain { marker-end: none; }
+.diagram .link-label { fill: var(--fg-3); font-size: 11px; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.diagram .callout line, .diagram .callout polyline { fill: none; stroke: var(--fg-3); stroke-width: 0.75; }
+.diagram .callout circle { fill: var(--fg-3); }
+.diagram .accent > :is(rect, path, circle, ellipse, polygon, polyline, line) { stroke: var(--key); }
+.diagram .accent text.title { fill: var(--key); }
+.diagram .part { cursor: pointer; outline: none; }
+
+/* Focus: the part, everything related to it, and the links between them stay; the rest fades. */
+.diagram :is(.part, .link, .link-label, .callout) { transition: opacity 0.2s, transform 0.5s, translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.diagram.focused :is(.part, .link, .link-label, .callout):not(.on) { opacity: 0.18; }
+.diagram .part.on.self > :is(rect, path, circle, ellipse, polygon, polyline, line):not(.shade):not(.cut) { stroke: var(--key); }
+.diagram .link.on { stroke: var(--key); }
+.diagram .link-label.on { fill: var(--key); }
+
+aside { font-size: 13.5px; color: var(--text); }
+aside h2 { margin: 0 0 6px; color: var(--fg); font-size: 15px; font-weight: 550; }
+aside .note { min-height: 6em; border-top: 1px solid var(--line); padding-top: 12px; }
+aside .note b { color: var(--key); font-weight: 550; }
+aside ol { color: var(--fg-2); padding-left: 20px; margin: 16px 0 0; border-top: 1px solid var(--line); padding-top: 12px; }
+aside li { margin: 0 0 8px; cursor: pointer; }
+aside li.on { color: var(--fg); }
+aside li.on::marker { color: var(--accent); }
+.hint { color: var(--fg-3); font-size: 12px; }
+
+/* Motion: the drawing rises in, a packet travels each hop of the current step, async links march, and the active step's
+   line fills while autoplay waits on it. */
+.diagram .link.active { stroke: var(--key); stroke-width: 1.75; }
+.diagram .packet { fill: var(--key); stroke: var(--bg); stroke-width: 1.5; pointer-events: none; }
+aside li { position: relative; }
+aside li.on.timed::after { content: ""; position: absolute; left: 0; bottom: -4px; height: 1px; background: var(--accent); animation: fill var(--dwell) linear both; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .diagram .link.async.on { animation: march 0.8s linear infinite; }
+  /* Backwards fill only, so after the intro the exploded view's translate and the focus opacity apply as usual. */
+  .diagram :is(.part, .callout) { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: var(--d, 0s); }
+  .diagram :is(.link, .link-label) { animation: appear 0.6s backwards; animation-delay: var(--d, 0s); }
+}
+@keyframes march { to { stroke-dashoffset: -8; } }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
+@keyframes appear { from { opacity: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>DIAGRAM TITLE</h1>
+  <div class="controls">
+    <button type="button" id="prev">←</button>
+    <button type="button" id="play" aria-pressed="false">▶ Play</button>
+    <button type="button" id="next">Step →</button>
+    <button type="button" id="explode" aria-pressed="false">Exploded view</button>
+  </div>
+</header>
+<main>
+<!--
+  How the drawing is wired (the script below reads only these attributes):
+  - A part is <g class="part" data-id="ID" data-note="What it is and what it does.">…</g>; add class "accent" to the one part
+    the explanation is about. Inside: outlines (rect, path, …), class="fill" for an opaque face that hides what is behind it,
+    class="shade" for halftone shading, class="cut" for a hatched section surface, class="key" for an accent stroke,
+    text.title for the name, text.mono for columns or code.
+  - A link is <path class="link" data-link="FROM TO" d="…"/>: an arrow by default, class "async" for a dashed hop, "plain"
+    for no arrowhead. Its label is <text class="link-label" data-link="FROM TO">…</text>. Links define what is related.
+  - data-rel="ID ID" on a part relates it to parts it touches without a drawn link (pins and the springs above them).
+  - A callout is <g class="callout" data-for="ID">: a circle on the part, a leader line, and the label, placed off the part.
+  - data-explode="DX DY" on a part moves it by that much in the exploded view; only for a physical assembly whose parts
+    cover each other. Without it the button stays hidden.
+  - Steps are <li data-show="ID ID" data-flow="A>B; B>C, B>D" data-state="NAME"> in the list on the right: a step focuses
+    those parts, plays its flow, and sets data-state on the svg, so CSS like
+    `svg[data-state="turned"] .part[data-id="plug"] { transform: rotate(20deg); }` moves parts for that step.
+    data-flow lists the hops a packet travels: "A>B" along the link between A and B, ";" orders hops, "," runs them together.
+  - The page plays the steps by itself after the drawing rises in; hovering a part holds the current step.
+-->
+  <svg class="diagram" viewBox="0 0 900 520" role="img" aria-labelledby="diagram-title">
+    <title id="diagram-title">DIAGRAM TITLE</title>
+    <defs>
+      <pattern id="halftone" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="0.9" fill="var(--fg-3)"/></pattern>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--fg-3)" stroke-width="0.8"/></pattern>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1,1 L9,5 L1,9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker>
+    </defs>
+
+    <!-- EXAMPLE: replace everything below with the subject. -->
+    <g class="part" data-id="a" data-note="PART A: what it is and what it does." tabindex="0" role="button" aria-label="PART A">
+      <rect class="fill" x="60" y="200" width="180" height="120" rx="6"/>
+      <rect x="60" y="200" width="180" height="120" rx="6"/>
+      <rect class="shade" x="60" y="290" width="180" height="30"/>
+      <text class="title" x="78" y="228">PART A</text>
+      <text class="mono" x="78" y="252">field_one</text>
+      <text class="mono" x="78" y="272">field_two</text>
+    </g>
+    <g class="part accent" data-id="b" data-note="PART B, the one the explanation is about." tabindex="0" role="button" aria-label="PART B">
+      <rect class="fill" x="360" y="170" width="180" height="180" rx="6"/>
+      <rect x="360" y="170" width="180" height="180" rx="6"/>
+      <rect class="cut" x="372" y="290" width="156" height="48"/>
+      <text class="title" x="378" y="198">PART B</text>
+    </g>
+    <g class="part" data-id="c" data-note="PART C: what it is and what it does." tabindex="0" role="button" aria-label="PART C">
+      <ellipse class="fill" cx="750" cy="215" rx="90" ry="18"/>
+      <path class="fill" d="M660,215 v90 a90,18 0 0 0 180,0 v-90"/>
+      <path d="M660,215 v90 a90,18 0 0 0 180,0 v-90"/>
+      <ellipse cx="750" cy="215" rx="90" ry="18"/>
+      <text class="title" x="750" y="270" text-anchor="middle">PART C</text>
+    </g>
+    <path class="link" data-link="a b" d="M240,260 H356"/>
+    <text class="link-label" data-link="a b" x="298" y="250" text-anchor="middle">1 · request</text>
+    <path class="link async" data-link="b c" d="M540,260 H656"/>
+    <text class="link-label" data-link="b c" x="598" y="250" text-anchor="middle">2 · job</text>
+    <g class="callout" data-for="b"><circle cx="450" cy="314" r="2"/><polyline points="450,314 450,420 500,420"/><text x="506" y="424">CUT SURFACE, CALLED OUT</text></g>
+  </svg>
+
+  <aside>
+    <h2>DIAGRAM TITLE</h2>
+    <p>ONE SENTENCE: WHAT THIS SHOWS AND WHY IT IS BUILT THIS WAY.</p>
+    <div class="note" id="note" aria-live="polite"><span class="hint">Hover or tab to a part to see what it does and what it connects to.</span></div>
+    <ol id="steps">
+      <li data-show="a b" data-flow="a>b">STEP 1: WHAT HAPPENS FIRST.</li>
+      <li data-show="b c" data-flow="b>c">STEP 2: WHAT HAPPENS NEXT.</li>
+    </ol>
+  </aside>
+</main>
+<script>
+const svg = document.querySelector("svg.diagram"), note = document.getElementById("note"), hint = note.innerHTML;
+const parts = [...svg.querySelectorAll(".part[data-id]")], links = [...svg.querySelectorAll("[data-link]")];
+const byId = new Map(parts.map((p) => [p.dataset.id, p]));
+const ends = (el) => el.dataset.link.split(/\s+/);
+// Related parts come from the links and from data-rel, both ways; a missing id is an authoring error, not a silent no-op.
+const rel = new Map(parts.map((p) => [p.dataset.id, new Set()]));
+const relate = (a, b) => {
+  for (const id of [a, b]) if (!rel.has(id)) throw new Error(`no part with data-id="${id}"`);
+  rel.get(a).add(b); rel.get(b).add(a);
+};
+links.forEach((l) => { const [a, b] = ends(l); relate(a, b); });
+parts.forEach((p) => (p.dataset.rel || "").split(/\s+/).filter(Boolean).forEach((r) => relate(p.dataset.id, r)));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Focus a set of parts: they, the links among them, and their callouts stay; the rest fades. Null clears.
+function focus(ids, self) {
+  svg.classList.toggle("focused", !!ids);
+  const on = new Set(ids || []);
+  parts.forEach((p) => { p.classList.toggle("on", on.has(p.dataset.id)); p.classList.toggle("self", p.dataset.id === self); });
+  links.forEach((l) => { const [a, b] = ends(l); l.classList.toggle("on", on.has(a) && on.has(b) && (!self || a === self || b === self)); });
+  svg.querySelectorAll(".callout").forEach((c) => c.classList.toggle("on", on.has(c.dataset.for)));
+}
+function showPart(p) {
+  const id = p.dataset.id, near = [...rel.get(id)];
+  focus([id, ...near], id);
+  const names = near.map((r) => byId.get(r).getAttribute("aria-label") || r);
+  note.innerHTML = `<b>${esc(p.getAttribute("aria-label") || id)}</b><p>${esc(p.dataset.note || "")}</p>`
+    + (names.length ? `<p class="hint">Connected to: ${esc(names.join(", "))}</p>` : "");
+}
+const rest = () => (step >= 0 ? showStep(step) : (focus(null), (note.innerHTML = hint), startLater()));
+// A part under the pointer or with focus holds autoplay and its first start; ending one way of looking shows the part the other
+// still holds, and the wait restarts only when neither does.
+let hovered = null, focused = null;
+const look = (p) => { clearTimeout(timer); clearTimeout(intro); items[step]?.classList.remove("timed"); showPart(p); };
+parts.forEach((p) => {
+  p.addEventListener("pointerenter", () => { hovered = p; look(p); });
+  p.addEventListener("focus", () => { focused = p; look(p); });
+  p.addEventListener("pointerleave", () => { hovered = null; focused ? showPart(focused) : rest(); });
+  p.addEventListener("blur", () => { focused = null; hovered ? showPart(hovered) : rest(); });
+});
+
+// Steps walk through a flow or a mechanism's states; Escape leaves them.
+const items = [...document.querySelectorAll("#steps li")];
+let step = -1;
+
+// Flows: a hop without a link, against a one-way arrow, or with an end the step does not show is an authoring error.
+// Packets travel in a layer the script appends last, so they draw over the parts and survive replacing the example.
+const NS = "http://www.w3.org/2000/svg", layer = svg.appendChild(document.createElementNS(NS, "g"));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Autoplay is on from the start, and only Pause, Escape, or Done turn it off; reduced motion starts paused. The first step
+// comes once the drawing has risen in and nothing is being looked at.
+let playing = !reduce, intro = null, timer = null;
+function startLater() { clearTimeout(intro); if (playing && step < 0 && !hovered && !focused) intro = setTimeout(() => step < 0 && showStep(0), 1500); }
+const HOP = 900, GAP = 180, READ = 3500;
+const flows = items.map((li, k) => {
+  const shown = new Set((li.dataset.show || "").split(/\s+/));
+  return (li.dataset.flow || "").split(";").map((t) => t.trim()).filter(Boolean).map((stage) => stage.split(",").map((h) => {
+    const [a, b] = h.trim().split(">");
+    if (!shown.has(a) || !shown.has(b)) throw new Error(`step ${k + 1}: hop ${a}>${b} leaves the parts the step shows`);
+    const fwd = svg.querySelector(`path.link[data-link="${a} ${b}"]`), back = svg.querySelector(`path.link[data-link="${b} ${a}"]`);
+    if (!fwd && !back) throw new Error(`step ${k + 1}: no link between ${a} and ${b}`);
+    if (!fwd && !back.matches(".plain")) throw new Error(`step ${k + 1}: hop ${a}>${b} goes against the one-way link ${b} → ${a}`);
+    return { path: fwd || back, reverse: !fwd };
+  }));
+});
+// How long a step stays under autoplay: its flow once, then time to read.
+const dwell = (k) => flows[k].length * (HOP + GAP) + READ;
+let run = 0;
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+function hop({ path, reverse }, token) {
+  path.classList.add("active");
+  // Positions along the path are in its own coordinates; the matrix carries them into the layer's through any transform, and is
+  // read every frame because a step state or the exploded view can move the link mid-hop.
+  const len = path.getTotalLength(), t0 = performance.now();
+  const dot = document.createElementNS(NS, "circle");
+  const place = (t) => { const at = path.getPointAtLength((reverse ? 1 - ease(t) : ease(t)) * len).matrixTransform(layer.getCTM().inverse().multiply(path.getCTM())); dot.setAttribute("cx", at.x); dot.setAttribute("cy", at.y); };
+  dot.setAttribute("class", "packet"); dot.setAttribute("r", "4.5"); place(0); layer.append(dot);
+  return new Promise((done) => {
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / HOP);
+      place(t);
+      if (token === run && t < 1) return requestAnimationFrame(tick);
+      // A cancelled run leaves the links alone: the run that replaced it has already cleared them and may be using this one.
+      dot.remove(); if (token === run) path.classList.remove("active"); done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+// Plays a step's flow and repeats it until the step changes; with reduced motion its hops are lit without movement.
+function playFlow(k) {
+  const token = ++run;
+  layer.replaceChildren();
+  svg.querySelectorAll(".link.active").forEach((l) => l.classList.remove("active"));
+  if (k < 0) return;
+  if (reduce) { flows[k].flat().forEach((h) => h.path.classList.add("active")); return; }
+  (async () => {
+    while (token === run && flows[k].length) {
+      for (const stage of flows[k]) {
+        if (token !== run) return;
+        await Promise.all(stage.map((h) => hop(h, token)));
+        await new Promise((r) => setTimeout(r, GAP));
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }
+  })();
+}
+
+// Autoplay moves to the next step after the current one's dwell and loops.
+const play = document.getElementById("play");
+function schedule() {
+  clearTimeout(timer);
+  items.forEach((li) => li.classList.remove("timed"));
+  if (!playing || step < 0 || hovered || focused) return;
+  const li = items[step];
+  li.style.setProperty("--dwell", dwell(step) + "ms");
+  void li.offsetWidth; // restart the progress line
+  li.classList.add("timed");
+  timer = setTimeout(() => showStep((step + 1) % items.length), dwell(step));
+}
+const label = () => { play.setAttribute("aria-pressed", playing); play.textContent = playing ? "❚❚ Pause" : "▶ Play"; };
+function setPlaying(on) {
+  playing = on; clearTimeout(intro); label();
+  if (on && step < 0) showStep(0); else schedule();
+}
+play.addEventListener("click", () => setPlaying(!playing));
+
+function showStep(k) {
+  const moved = k !== step;
+  step = k;
+  items.forEach((li, j) => li.classList.toggle("on", j === k));
+  const li = items[k], ids = (li.dataset.show || "").split(/\s+/).filter(Boolean);
+  ids.forEach((id) => { if (!byId.has(id)) throw new Error(`step ${k + 1} shows a missing part "${id}"`); });
+  focus(ids.length ? ids : null);
+  if (li.dataset.state) svg.dataset.state = li.dataset.state; else delete svg.dataset.state;
+  if (moved) playFlow(k);
+  note.innerHTML = `<b>Step ${k + 1} of ${items.length}</b><p>${esc(li.textContent)}</p>`;
+  prev.disabled = k <= 0; next.textContent = k === items.length - 1 ? "Done" : "Step →";
+  schedule();
+}
+const prev = document.getElementById("prev"), next = document.getElementById("next");
+function leaveSteps() { playFlow(-1); setPlaying(false); step = -1; items.forEach((li) => li.classList.remove("on")); delete svg.dataset.state; prev.disabled = true; next.textContent = "Step →"; rest(); }
+next.addEventListener("click", () => (step === items.length - 1 ? leaveSteps() : showStep(step + 1)));
+prev.addEventListener("click", () => step > 0 && showStep(step - 1));
+items.forEach((li, j) => li.addEventListener("click", () => showStep(j)));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") leaveSteps();
+  if (e.key === "ArrowRight" && items.length) next.click();
+  if (e.key === "ArrowLeft" && step > 0) prev.click();
+});
+if (!items.length) throw new Error("a diagram needs steps: the page plays them");
+prev.disabled = true;
+
+// Intro: parts rise in from left to right, then the links appear; autoplay starts once the drawing is in place.
+const span = svg.viewBox.baseVal.width;
+parts.forEach((p) => p.style.setProperty("--d", (p.getBBox().x / span) * 0.8 + "s"));
+svg.querySelectorAll(".callout").forEach((c) => c.style.setProperty("--d", "0.9s"));
+links.forEach((l) => l.style.setProperty("--d", "0.9s"));
+label();
+startLater();
+
+// Exploded view: parts with data-explode move apart; hidden when no part has one. It sets the CSS translate property, which
+// composes with the transform that step states set, so a part keeps its state while it is pulled out.
+const explode = document.getElementById("explode"), movers = parts.filter((p) => p.dataset.explode);
+if (!movers.length) explode.hidden = true;
+explode.addEventListener("click", () => {
+  const on = explode.getAttribute("aria-pressed") !== "true";
+  explode.setAttribute("aria-pressed", on);
+  movers.forEach((p) => { const [dx, dy] = p.dataset.explode.split(/\s+/).map(Number); p.style.translate = on ? `${dx}px ${dy}px` : ""; });
+});
+
+</script>
+</body>
+</html>

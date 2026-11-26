@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REPORT TITLE</title>
+<style>
+/* Near-black and neutral greys as in T3 Code, hairlines, one muted accent. Text reads in a soft grey; only headings, figures
+   and what is chosen are bright. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0a; --surface: #0f0f0f; --hover: #141414; --raise: #1c1c1c;
+  --sidebar: #030303; /* the top bar, darker than the page as T3 Code's sidebar */
+  --fg: #f0f0f0; /* headings, figures and what is chosen */
+  --text: #c6c6c6; /* everything read */
+  --fg-2: #a3a3a3; --fg-3: #737373;
+  --line: #1f1f1f; --line-2: #2e2e2e;
+  --accent: #c5ac98; --good: #6fbf8b; --bad: #e07a63;
+  /* Series colours, from slopalytics.com: 1 is the accent, 2 and 5 are neutrals for the rest, 3, 4, 6–9 tell series apart. */
+  --c1: #df9477; --c2: #f1f3f5; --c3: #56ca80;
+  --c4: #9b94ee; --c5: #a4adb9; --c6: #5ea4ff;
+  --c7: #ee86c4; --c8: #ecd36e; --c9: #52cdd2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+header { position: sticky; top: 0; z-index: 3; display: flex; align-items: stretch; gap: 28px; height: 60px; padding: 0 28px; background: var(--sidebar); border-bottom: 1px solid var(--line); }
+header .brand { align-self: center; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+header nav { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; border-left: 1px solid var(--line); padding-left: 24px; }
+header nav a { display: flex; align-items: center; color: var(--fg-3); font-size: 13.5px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
+header nav a:hover, header nav a.on { color: var(--fg); }
+header nav a.on { border-bottom-color: var(--accent); }
+/* One question per screen: a section fills the viewport under the header and the scroll settles on its top, so the reader
+   stays inside one section at a time. Narrow or short windows scroll freely. */
+html { scroll-snap-type: y proximity; scroll-padding-top: 60px; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 28px 64px; }
+h1 { color: var(--fg); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 4px; }
+h2 { color: var(--fg); font-size: 17px; font-weight: 550; margin: 0 0 4px; }
+.meta { color: var(--fg-3); font-size: 13px; }
+a { color: var(--accent); }
+/* Bold marks a phrase in the text's own grey; at full weight it would glare like a heading. */
+strong, b { font-weight: 600; }
+section { padding: 32px 0; border-top: 1px solid var(--line); scroll-snap-align: start; min-height: calc(100dvh - 60px); }
+section:first-of-type { border-top: 0; padding-top: 12px; }
+section > figure:last-child { margin-bottom: 0; }
+@media (max-width: 900px), (max-height: 640px) { html { scroll-snap-type: none; } section { min-height: 0; } }
+.summary p, .summary li { font-size: 16px; max-width: 72ch; }
+.summary .tiles-title { margin-top: 32px; }
+.summary .decision { border-left: 2px solid var(--accent); padding-left: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 12px; }
+.tile { background: var(--surface); padding: 16px 18px; }
+.tile .label { color: var(--fg-2); font-size: 12.5px; }
+.tile .value { color: var(--fg); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
+.tile .delta { font-size: 13px; color: var(--fg-2); }
+.tile .delta.better { color: var(--good); } .tile .delta.worse { color: var(--bad); }
+.tile .note { color: var(--fg-3); font-size: 12px; margin-top: 4px; }
+figure { margin: 20px 0 48px; }
+figure > img, figure > video { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+.answer { margin: 6px 0 0; font-size: 15px; max-width: 72ch; }
+figcaption { color: var(--fg-3); font-size: 12.5px; margin-top: 10px; max-width: 72ch; }
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart text { fill: var(--fg-2); font-size: 12px; }
+.chart .tick { fill: var(--fg-3); font-size: 12px; }
+.chart .axis-title { fill: var(--fg-2); font-size: 12px; }
+.chart .axis-title.x { font-size: 13px; }
+.chart .grid { stroke: var(--line); stroke-dasharray: 2 6; }
+.chart .base { stroke: var(--line-2); }
+.chart .ln { fill: none; stroke-width: 2.25; stroke-opacity: 0.8; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { stroke: var(--bg); stroke-width: 1.8; }
+.chart .hit, .chart .band { fill: transparent; }
+.chart .pt, .chart .label, .chart .bar, .chart .row { cursor: pointer; outline: none; }
+.chart .leader { stroke-width: 0.75; stroke-opacity: 0.22; }
+.chart .label text { font-size: 13px; font-weight: 550; }
+.chart .val { fill: var(--fg-2); font-size: 11px; }
+.chart .level { fill: var(--fg-3); font-size: 10px; }
+.chart .group { font-size: 12px; font-weight: 550; }
+.chart .series, .chart .label, .chart .bar, .chart .row, .chart .series .dot { transition: opacity 0.15s; }
+.chart .layer path { fill-opacity: 0.78; transition: fill-opacity 0.15s; }
+.chart svg.pointing .series .dot { opacity: 0.45; }
+.chart svg.focused .series:not(.on) { opacity: 0.15; }
+.chart svg.focused .label:not(.on) { opacity: 0.4; }
+.chart svg.focused .series.on .ln { stroke-width: 2.75; stroke-opacity: 1; }
+.chart svg.focused .layer:not(.on) path { fill-opacity: 0.13; }
+.chart svg.focused .layer:not(.on) .ln { stroke-opacity: 0.15; }
+.chart svg.focused :is(.bar, .row):not(.on):not(.sel) { opacity: 0.45; }
+.chart :is(.bar, .row):is(.on, .sel) .band { fill: var(--hover); }
+.chart .bar-h { fill: var(--line-2); } .chart .bar-h.focus { fill: var(--c1); }
+.chart .cross { pointer-events: none; }
+.chart .cross line { stroke: var(--fg-3); stroke-dasharray: 4 4; }
+.chart .cross .v { stroke-dasharray: 3 4; }
+.chart .cross .ref { stroke-dasharray: none; }
+.chart .cross .ring { fill: none; stroke-width: 2; }
+.chart .cross text { font-size: 11px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.tip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 28px; padding: 6px 0 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.tip-ref { display: flex; align-items: center; flex-basis: 100%; height: 22px; color: var(--fg-3); font-size: 11.5px; }
+.tip-chip { display: none; align-items: center; gap: 8px; }
+.tip-ref.has-ref .tip-chip { display: inline-flex; } .tip-ref.has-ref .tip-hint { display: none; }
+.tip-chip b { color: var(--fg); font-weight: 550; }
+.tip-chip button { width: 20px; height: 20px; padding: 0; background: none; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-2); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.tip-body { display: contents; }
+.tip-head { color: var(--fg); display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 550; }
+.tip-sub { color: var(--fg-2); font-size: 11.5px; font-weight: 400; }
+.tip-cell { display: flex; flex-direction: column; gap: 1px; }
+.tip-cell span { color: var(--fg-3); font-size: 11px; }
+.tip-cell b { color: var(--fg); font-size: 13px; font-weight: 500; }
+/* The comparison line overflows instead of widening its cell, so turning a reference on or off never moves the other cells. */
+.tip-cell i { inline-size: 0; overflow: visible; white-space: nowrap; color: var(--fg-2); font-size: 11px; font-style: normal; }
+.lead-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; margin-bottom: 20px; }
+.lead-score > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lead-score .mid { align-items: center; text-align: center; }
+.lead-score .right { align-items: flex-end; text-align: right; }
+.lead-score > div > span { font-size: 13px; }
+.lead-score .mid > span { color: var(--fg-3); font-size: 11px; }
+.lead-score strong { font-size: 38px; font-weight: 500; letter-spacing: -1px; line-height: 1.15; }
+.lead-score .mid strong { color: var(--fg); }
+.lead-score small { margin-left: 4px; color: var(--fg-3); font-size: 13px; letter-spacing: 0; }
+.chart .zero { stroke: var(--fg-3); }
+.chart .lead-grid { stroke: var(--line); stroke-dasharray: 3 5; }
+.chart .side-label { font-size: 12px; }
+.lead-foot { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; color: var(--fg-2); font-size: 11px; }
+.area-wrap.side { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: center; }
+.readout { margin-top: 8px; font-size: 11px; }
+.readout .head, .readout .item { display: grid; grid-template-columns: 14px minmax(0, 1fr) 56px 64px; gap: 8px; align-items: center; }
+.readout .head { color: var(--fg-3); font-size: 10px; padding-bottom: 8px; }
+.readout .head > :nth-child(n+3), .readout .item > :nth-child(n+3) { text-align: right; }
+.readout .item { min-height: 43px; border-top: 1px solid var(--line); cursor: pointer; transition: background 0.15s; }
+.readout .item:hover, .readout .item.on { background: var(--hover); }
+.readout .rank { color: var(--fg-3); font-size: 10px; }
+.readout .name { position: relative; padding: 8px 0 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.readout .name i { position: absolute; left: 0; bottom: 2px; height: 2px; opacity: 0.65; }
+.readout .share { color: var(--fg-2); }
+.table-wrap { overflow-x: auto; margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--fg-2); font-weight: 500; white-space: nowrap; }
+th[data-sort] { cursor: pointer; } th[data-sort]::after { content: " ↕"; color: var(--fg-3); }
+th[aria-sort="ascending"]::after { content: " ↑"; } th[aria-sort="descending"]::after { content: " ↓"; }
+td.num, th.num { text-align: right; }
+tbody tr:hover { background: var(--hover); }
+tbody tr[data-key] { cursor: pointer; outline: none; }
+tbody tr.sel { background: var(--raise); color: var(--fg); }
+.notes { color: var(--fg-2); font-size: 13px; max-width: 80ch; }
+details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
+details summary { cursor: pointer; color: var(--fg-2); font-size: 13.5px; }
+details[open] summary { margin-bottom: 8px; }
+code, pre { font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1px solid var(--line); }
+@media (max-width: 640px) { .lead-score strong { font-size: 26px; } header { gap: 16px; padding: 0 16px; } header nav { padding-left: 16px; } main { padding: 24px 16px 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">REPORT TITLE</span>
+  <nav></nav>
+</header>
+<main>
+
+<!-- Sections: each <section id data-nav="SHORT NAME"> is one screen and one link in the header. The first holds the outcome
+     and the tiles; then one section per question, with one chart each, which the script sizes to fill the screen (an hbar keeps
+     the height its rows need); then tables, then Data & method. -->
+<section id="summary" class="summary" data-nav="Summary">
+  <h1>REPORT TITLE</h1>
+  <p class="meta">Source: SOURCE · data as of DATE · n = N</p>
+  <p><strong>Outcome.</strong> ONE OR TWO SENTENCES: WHAT WAS FOUND.</p>
+  <p class="decision"><strong>Decision needed.</strong> WHAT THE READER HAS TO DECIDE, OR DELETE THIS PARAGRAPH.</p>
+
+  <h2 class="tiles-title">The numbers the outcome rests on</h2>
+  <div class="tiles">
+    <div class="tile">
+      <div class="label">LABEL</div>
+      <div class="value">VALUE</div>
+      <!-- class "better" or "worse" by what the change means to the reader, not by its direction: a rise in cost is worse. -->
+      <div class="delta better">+DELTA vs BASELINE</div>
+      <div class="note">DEFINITION OR COVERAGE</div>
+    </div>
+  </div>
+</section>
+
+<!-- One section per question: the heading asks it, the line under the heading answers it, and the caption under the chart gives
+     the unit, the source, and the coverage. Keep only the chart kinds the questions need; the data shapes are described at the
+     top of the script. -->
+<!-- Facts: every measure the report has for each item, as numbers, with one format per measure. A point, bar, row, or
+       table row with a key shows the chart's own measure first and then the item's other facts, and a click on it makes it
+     the reference that every chart compares the hovered item with. -->
+<script type="application/json" id="facts">
+      {"measures": {"Pass rate": "pct", "Cost per task": "usd", "Output tokens per task": "compact", "Time per task": "dur"},
+       "items": {
+         "Model A · low": {"Pass rate": 0.42, "Cost per task": 0.55, "Output tokens per task": 10000, "Time per task": 100},
+         "Model A · medium": {"Pass rate": 0.51, "Cost per task": 1.34, "Output tokens per task": 26000, "Time per task": 185},
+         "Model A · high": {"Pass rate": 0.54, "Cost per task": 1.82, "Output tokens per task": 36000, "Time per task": 290},
+         "Model A · xhigh": {"Pass rate": 0.56, "Cost per task": 3.46, "Output tokens per task": 66000, "Time per task": 515},
+         "Model B · low": {"Pass rate": 0.46, "Cost per task": 0.82, "Output tokens per task": 4000, "Time per task": 70},
+         "Model B · medium": {"Pass rate": 0.5, "Cost per task": 1.54, "Output tokens per task": 10000, "Time per task": 140},
+         "Model B · high": {"Pass rate": 0.52, "Cost per task": 2.31, "Output tokens per task": 12000, "Time per task": 210},
+         "Model B · xhigh": {"Output tokens per task": 17000, "Time per task": 255},
+         "Model C · low": {"Pass rate": 0.42, "Cost per task": 0.13, "Time per task": 50},
+         "Model C · medium": {"Pass rate": 0.48, "Cost per task": 0.21, "Time per task": 90},
+         "Model C · high": {"Pass rate": 0.52, "Cost per task": 0.72, "Output tokens per task": 62000, "Time per task": 165}}}
+</script>
+
+<section id="q-line" data-nav="LINE">
+  <h2>QUESTION A LINE CHART ANSWERS (one measure against another, or over time)</h2>
+  <p class="answer">THE ANSWER TO THE QUESTION, IN ONE SENTENCE: WHAT TO READ IN THE CHART.</p>
+  <figure>
+    <div class="chart" data-chart="line" data-data="data-line"></div>
+    <figcaption>UNIT · SOURCE · COVERAGE</figcaption>
+    <script type="application/json" id="data-line">
+      {"x": {"label": "Cost per task (USD, log scale)", "fact": "Cost per task", "format": "usd", "log": true},
+       "y": {"label": "Pass rate", "format": "pct"},
+       "series": [
+         {"name": "Model A", "color": 1, "points": [{"x": 0.55, "y": 0.42, "label": "low", "key": "Model A · low"}, {"x": 1.34, "y": 0.51, "label": "medium", "key": "Model A · medium"}, {"x": 1.82, "y": 0.54, "label": "high", "key": "Model A · high"}, {"x": 3.46, "y": 0.56, "label": "xhigh", "key": "Model A · xhigh"}]},
+         {"name": "Model B", "color": 2, "points": [{"x": 0.82, "y": 0.46, "label": "low", "key": "Model B · low"}, {"x": 1.54, "y": 0.5, "label": "medium", "key": "Model B · medium"}, {"x": 2.31, "y": 0.52, "label": "high", "key": "Model B · high"}]},
+         {"name": "Model C", "color": 5, "points": [{"x": 0.13, "y": 0.42, "label": "low", "key": "Model C · low"}, {"x": 0.21, "y": 0.48, "label": "medium", "key": "Model C · medium"}, {"x": 0.72, "y": 0.52, "label": "high", "key": "Model C · high"}]}
+       ]}
+    </script>
+  </figure>
+
+</section>
+
+<section id="q-lead" data-nav="LEAD">
+  <h2>QUESTION A LEAD CHART ANSWERS (which of two sides leads over time, and by how much)</h2>
+  <p class="answer">THE ANSWER TO THE QUESTION, IN ONE SENTENCE: WHAT TO READ IN THE CHART.</p>
+  <figure>
+    <div class="chart" data-chart="lead" data-data="data-lead"></div>
+    <figcaption>UNIT · SOURCE · COVERAGE</figcaption>
+    <script type="application/json" id="data-lead">
+      {"x": {"values": ["2026-09-02", "2026-09-05", "2026-09-08", "2026-09-11", "2026-09-14", "2026-09-17", "2026-09-20", "2026-09-23", "2026-09-26", "2026-09-29", "2026-10-01"]},
+       "format": "pct", "note": "0 = even split · +20 = A 60%, B 40%",
+       "a": {"name": "Side A", "color": 1, "values": [0.56, 0.43, 0.41, 0.45, 0.52, 0.58, 0.55, 0.63, 0.66, 0.67, 0.66]},
+       "b": {"name": "Side B", "color": 2, "values": [0.44, 0.57, 0.59, 0.55, 0.48, 0.42, 0.45, 0.37, 0.34, 0.33, 0.34]}}
+    </script>
+  </figure>
+
+</section>
+
+<!-- Screenshots, images, and video are evidence like any chart: a section with a <figure> whose caption says what to see.
+     Embed a small image as a data: URI (<img src="data:image/png;base64,…" alt="…">); keep a video or a large image as a file
+     next to the report, linked by a relative path (<video src="clip.mp4" controls muted></video>), and deliver the folder. -->
+
+<section id="q-bars" data-nav="BARS">
+  <h2>QUESTION A GROUPED BAR CHART ANSWERS (one measure across named items, or across groups and levels)</h2>
+  <p class="answer">THE ANSWER TO THE QUESTION, IN ONE SENTENCE: WHAT TO READ IN THE CHART.</p>
+  <figure>
+    <div class="chart" data-chart="bars" data-data="data-bars"></div>
+    <figcaption>UNIT · SOURCE · COVERAGE</figcaption>
+    <script type="application/json" id="data-bars">
+      {"y": {"label": "Output tokens per task", "format": "compact"},
+       "groups": [
+         {"name": "Model A", "color": 1, "bars": [{"label": "L", "value": 10000, "key": "Model A · low"}, {"label": "M", "value": 26000, "key": "Model A · medium"}, {"label": "H", "value": 36000, "key": "Model A · high"}, {"label": "X", "value": 66000, "key": "Model A · xhigh"}]},
+         {"name": "Model B", "color": 2, "bars": [{"label": "L", "value": 4000, "key": "Model B · low"}, {"label": "M", "value": 10000, "key": "Model B · medium"}, {"label": "H", "value": 12000, "key": "Model B · high"}, {"label": "X", "value": 17000, "key": "Model B · xhigh"}]},
+         {"name": "Model C", "color": 3, "bars": [{"label": "H", "value": 62000, "key": "Model C · high"}]}
+       ]}
+    </script>
+  </figure>
+
+</section>
+
+<section id="q-area" data-nav="AREA">
+  <h2>QUESTION AN AREA CHART ANSWERS (shares or volume over time)</h2>
+  <p class="answer">THE ANSWER TO THE QUESTION, IN ONE SENTENCE: WHAT TO READ IN THE CHART.</p>
+  <figure>
+    <div class="chart" data-chart="area" data-data="data-area"></div>
+    <figcaption>UNIT · SOURCE · COVERAGE</figcaption>
+    <script type="application/json" id="data-area">
+      {"x": {"values": ["2026-09-01", "2026-09-04", "2026-09-07", "2026-09-10", "2026-09-13", "2026-09-16", "2026-09-19", "2026-09-22", "2026-09-25", "2026-09-28"]},
+       "y": {"label": "Share of prompts", "format": "pct"}, "stack": true,
+       "series": [
+         {"name": "Model A", "color": 1, "values": [0.2, 0.22, 0.25, 0.24, 0.3, 0.34, 0.38, 0.45, 0.52, 0.54]},
+         {"name": "Model B", "color": 2, "values": [0.5, 0.48, 0.45, 0.46, 0.42, 0.4, 0.37, 0.33, 0.3, 0.28]},
+         {"name": "Other", "color": 5, "values": [0.3, 0.3, 0.3, 0.3, 0.28, 0.26, 0.25, 0.22, 0.18, 0.18]}
+       ]}
+    </script>
+  </figure>
+
+</section>
+
+<section id="q-hbar" data-nav="HBAR">
+  <h2>QUESTION A HORIZONTAL BAR CHART ANSWERS (labels too long for columns, or more than about 30 items)</h2>
+  <p class="answer">THE ANSWER TO THE QUESTION, IN ONE SENTENCE: WHAT TO READ IN THE CHART.</p>
+  <figure>
+    <div class="chart" data-chart="hbar" data-data="data-hbar"></div>
+    <figcaption>UNIT · SOURCE · COVERAGE</figcaption>
+    <script type="application/json" id="data-hbar">
+      {"x": {"label": "Pass rate", "format": "pct"}, "rows": [{"label": "LONG CASE NAME: UPLOAD REJECTS A FILE OVER THE SIZE LIMIT", "value": 0.94, "focus": true}, {"label": "LONG CASE NAME: RETRY RESUMES AN INTERRUPTED UPLOAD", "value": 0.84}]}
+    </script>
+  </figure>
+
+</section>
+
+<section id="items" data-nav="ITEMS">
+  <h2>TABLE TITLE</h2>
+  <!-- A row with data-key, a key in facts, is the same item as the points and bars with that key: a click makes it the reference.
+       A cell with data-fact is filled from that item's facts, in the measure's format, so the table and the charts cannot disagree. -->
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th data-sort>Item</th><th data-sort class="num">Pass rate</th><th data-sort class="num">Cost per task</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr data-key="Model A · xhigh"><td>Model A · xhigh</td><td data-fact="Pass rate"></td><td data-fact="Cost per task"></td><td><code>COMMAND OR FILE:LINE</code></td></tr>
+        <tr data-key="Model B · medium"><td>Model B · medium</td><td data-fact="Pass rate"></td><td data-fact="Cost per task"></td><td><code>COMMAND OR FILE:LINE</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="notes">DEFINITIONS OF TERMS AND UNITS USED ABOVE.</p>
+</section>
+
+<section id="method" data-nav="Data &amp; method">
+  <h2>Data &amp; method</h2>
+  <details open>
+    <summary>Source, coverage, caveats</summary>
+    <p class="notes">Where the data comes from and when it was taken. What was excluded and why. What these numbers do not measure.</p>
+    <pre>COMMANDS OR QUERIES THAT PRODUCED THE DATA</pre>
+  </details>
+  <details>
+    <summary>Raw data</summary>
+    <pre>RAW ROWS OR A PATH TO THEM</pre>
+  </details>
+</section>
+
+</main>
+<footer>Generated DATE · SOURCE</footer>
+<script>
+// Charts: <div class="chart" data-chart="KIND" data-data="ID"> inside a <figure>, with the JSON in <script type="application/json" id="ID">.
+// Facts: the JSON block with id="facts", {"measures": {"Measure": "format"}, "items": {"KEY": {"Measure": number, …}}}, one item per key
+// with every measure the report has for it. A point, bar, or row with "key" shows its facts after the chart's own measures. An axis names
+// the fact it plots with "fact" when its label differs (label "Cost per task (USD, log scale)", fact "Cost per task"). A key missing from
+// facts, a measure without a format, or a fact that is not a number is an error.
+// Words the charts write themselves follow <html lang> (STRINGS below); set it to the report's language.
+// Formats: pct (0.42 → 42%), int, num, usd, compact (65700 → 65.7K), dur (seconds), date. Colours: palette numbers 1 to PALETTE (--c1, --c2, …), 1 is the accent; anything else is an error.
+// Hovering a point, bar, or row shows its values in the strip above the plot. A click makes it the reference: the strip names it, and
+// hovering another item shows how each of its measures differs. Clicking it again, the strip's ×, or Escape clears the reference.
+// line:  {"x": {"label", "fact"?, "format", "log"?, "type"?: "time"}, "y": {"label", "fact"?, "format", "zero"?}, "series": [{"name", "color", "points": [{"x", "y", "label"?, "key"?}]}]}
+// bars:  {"y": {"label", "fact"?, "format"}, "ramp"?: false, "groups": [{"name", "color", "bars": [{"label", "value", "key"?}]}]}
+// area:  {"x": {"values": [ISO dates or numbers], "format"?}, "y": {"label", "format"}, "stack"?: true (all values of one sign), "series": [{"name", "color", "values": [one per x]}]}
+// hbar:  {"x": {"label"?, "fact"?, "format"}, "rows": [{"label", "value", "focus"?, "key"?}]} — sort rows by value unless they have a natural order
+// lead:  {"x": {"values": [ISO dates or numbers], "format"?}, "format", "note"?, "even"?: "Even", "a": {"name", "color", "values"}, "b": {"name", "color", "values"}} — the lead is a − b; with "pct" it is in percentage points
+const LOCALE = document.documentElement.lang || "en";
+const STRINGS = {
+  en: { hintPoint: "Hover a point for its values; click one to compare the others with it.", hintBar: "Hover a bar for its values; click one to compare the others with it.",
+        hintRow: "Hover a row for its values; click one to compare the others with it.", ref: "Reference", highlight: "Highlight", clear: "Clear the reference", ofRef: "of the reference",
+        leads: "leads", even: "Even", toward: "toward", since: "since", value: "Value", share: "Share", pp: "pp",
+        dur: (m, s) => (m ? `${m}m ${s}s` : `${s}s`) },
+};
+const UI = STRINGS[LOCALE.slice(0, 2).toLowerCase()] || STRINGS.en;
+const num = (v, digits) => v.toLocaleString(LOCALE, digits === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const fmt = {
+  pct: (v) => (v * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + "%",
+  int: (v) => Math.round(v).toLocaleString(LOCALE),
+  num: (v) => num(v),
+  usd: (v) => v.toLocaleString(LOCALE, { style: "currency", currency: "USD", minimumFractionDigits: 0, maximumFractionDigits: Math.abs(v) < 1 ? 3 : 2 }),
+  compact: (v) => new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 1 }).format(v),
+  dur: (s) => { const t = Math.round(s); return UI.dur(Math.floor(t / 60), t % 60); },
+  date: (t) => new Date(t).toLocaleDateString(LOCALE, { month: "short", day: "numeric", timeZone: "UTC" }),
+};
+const F = (name) => fmt[name] || fmt.num;
+const FACTS = JSON.parse(document.getElementById("facts")?.textContent || '{"measures": {}, "items": {}}');
+// An item's rows, {label, value, format}: the chart's own measures first, then its other facts; a measure already shown is not repeated.
+function withFacts(rows, key) {
+  if (key === undefined) return rows;
+  const item = FACTS.items?.[key];
+  if (!item) throw new Error(`no facts for key ${JSON.stringify(key)}`);
+  const shown = new Set(rows.map((r) => r.label));
+  return [...rows, ...Object.entries(item).filter(([label]) => !shown.has(label)).map(([label, value]) => {
+    const format = FACTS.measures?.[label];
+    if (!format) throw new Error(`no format for measure ${JSON.stringify(label)} in facts.measures`);
+    if (!Number.isFinite(value)) throw new Error(`fact ${JSON.stringify(label)} of ${JSON.stringify(key)} must be a number`);
+    return { label, value, format };
+  })];
+}
+// How a value differs from the reference: shares in percentage points; other positive values as a multiple of the reference
+// while it stays within 0.1–10×; otherwise, and for zero or negative values, as the difference in the measure's unit.
+function change(ref, v, format) {
+  if (format === "date") return "";
+  const sign = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±");
+  if (format === "pct") return `${sign(v - ref)}${num(Math.abs(v - ref) * 100, 1)} ${UI.pp}`;
+  const r = v / ref;
+  if (ref > 0 && v > 0 && r >= 0.1 && r <= 10) return `${num(r, 2)}× ${UI.ofRef}`;
+  return `${sign(v - ref)}${F(format)(Math.abs(v - ref))}`;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+// Colours are palette numbers only, so no string from the data reaches a style attribute.
+const PALETTE = 9; // the number of --c colours in the stylesheet
+const col = (c, i) => {
+  if (c === undefined) return `var(--c${(i % PALETTE) + 1})`;
+  if (!Number.isInteger(c) || c < 1 || c > PALETTE) throw new Error(`colour must be a palette number 1–${PALETTE}, got ${JSON.stringify(c)}`);
+  return `var(--c${c})`;
+};
+// A chart's height reaches an SVG attribute, so it must be a number.
+const height = (d, fallback) => {
+  if (d.height === undefined) return fallback;
+  if (!Number.isFinite(d.height) || d.height <= 0) throw new Error(`height must be a positive number, got ${JSON.stringify(d.height)}`);
+  return d.height;
+};
+let chartCount = 0;
+const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
+const logScale = (d0, d1, r0, r1) => (v) => r0 + ((Math.log(v) - Math.log(d0)) / (Math.log(d1) - Math.log(d0) || 1)) * (r1 - r0);
+
+// Round ticks that cover [lo, hi]; the first and last tick are the axis bounds.
+function niceTicks(lo, hi, n = 5) {
+  if (lo === hi) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw);
+  const out = [];
+  for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+// Log ticks at 1-2-5 per decade, thinned to 1-5 and then 1 when the axis is too short for them.
+function logTicks(lo, hi, room) {
+  const at = (ks) => {
+    const out = [];
+    for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const k of ks) { const v = +(k * 10 ** e).toPrecision(12); if (v >= lo && v <= hi) out.push(v); }
+    return out;
+  };
+  return [[1, 2, 5], [1, 5], [1]].map(at).find((t) => t.length * 56 <= room) || at([1]);
+}
+// Indices of x labels at least 72 px apart, given their positions; the last one is added when it does not crowd its neighbour.
+function spacedTicks(pos) {
+  const out = [];
+  pos.forEach((p, j) => { if (!out.length || p - pos[out.at(-1)] >= 72) out.push(j); });
+  const last = pos.length - 1;
+  if (out.at(-1) !== last && pos[last] - pos[out.at(-1)] >= 60) out.push(last);
+  return out;
+}
+function yAxis(m, W, ys, ticks, f, title, gap = 16) {
+  return ticks.map((v) => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${ys(v)}" y2="${ys(v)}"/><text class="tick" x="${m.l - 10}" y="${ys(v) + 4}" text-anchor="end">${esc(f(v))}</text>`).join("")
+    + (title ? `<text class="axis-title" x="${m.l}" y="${m.t - gap}">${esc(title)}</text>` : "");
+}
+// A chart with hoverable items is a group, so assistive technology reaches the items inside; a chart without them is one image.
+function svgOpen(host, W, H, interactive = false) {
+  const fig = host.closest("figure"), answer = fig?.previousElementSibling?.matches(".answer") ? fig.previousElementSibling : null;
+  const label = (answer || fig?.querySelector("figcaption"))?.textContent.trim() || "";
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="${interactive ? "group" : "img"}" aria-label="${esc(label)}">`;
+}
+// One reference for the whole report. A click on a point, bar, row, or table row makes it the reference; a click on it again, the ×
+// in a strip, or Escape clears it. An item with a facts key is the same item in every chart and table; one without a key is a
+// reference only inside its own chart. A chart without the reference item shows hovered items alone.
+let REF = null;
+// Redraws on a reference change, by host or table row; a map, so a chart's re-render replaces its entry instead of adding one.
+const refWatchers = new Map();
+const setRef = (item) => { REF = item && REF?.id === item.id ? null : item; refWatchers.forEach((draw) => draw()); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && REF) setRef(null); });
+
+// The strip above a plot. Its first line names the reference, or says how to use the chart; below it, the hovered item, or else
+// the reference, one cell per measure, and with both each cell adds how the hovered value differs from the reference's. It is
+// sized once for its largest content, so the chart never moves.
+function strip(host, hint, items) {
+  const el = document.createElement("div");
+  el.className = "tip"; el.setAttribute("role", "status");
+  el.innerHTML = `<div class="tip-ref"><span class="tip-hint">${esc(hint)}</span><span class="tip-chip">${esc(UI.ref)}: <b></b><button type="button" aria-label="${esc(UI.clear)}">×</button></span></div><div class="tip-body"></div>`;
+  host.prepend(el);
+  const line = el.querySelector(".tip-ref"), body = el.querySelector(".tip-body");
+  el.querySelector("button").addEventListener("click", () => setRef(null));
+  const widths = new Map();
+  const cell = (r, base) => {
+    const diff = base ? change(base.value, r.value, r.format) : "";
+    return `<div class="tip-cell" style="min-width:${widths.get(r.label) ?? 0}px"><span>${esc(r.label)}</span><b>${esc(F(r.format)(r.value))}</b><i>${diff ? esc(`${diff} · ${F(r.format)(base.value)}`) : "&nbsp;"}</i></div>`;
+  };
+  const render = (hov, ref) => {
+    line.classList.toggle("has-ref", !!ref);
+    line.querySelector("b").textContent = ref ? [ref.name, ref.sub].filter(Boolean).join(" · ") : "";
+    const it = hov || ref, vs = hov && ref && hov.id !== ref.id ? ref : null;
+    body.innerHTML = it ? `<div class="tip-head"><span style="color:${it.color}">${esc(it.name)}</span>${it.sub ? `<span class="tip-sub">${esc(it.sub)}</span>` : ""}</div>`
+      + it.rows.map((r) => cell(r, vs?.rows.find((x) => x.label === r.label))).join("") : "";
+  };
+  // Each measure's cell is as wide as its widest comparison, and the strip as tall as its tallest item.
+  let tallest = 0;
+  for (const it of items) {
+    render(it, { ...it, id: "" });
+    tallest = Math.max(tallest, el.getBoundingClientRect().height);
+    body.querySelectorAll(".tip-cell").forEach((c) => {
+      const label = c.firstChild.textContent, w = Math.ceil(Math.max(c.getBoundingClientRect().width, c.lastChild.scrollWidth));
+      widths.set(label, Math.max(widths.get(label) ?? 0, w));
+    });
+  }
+  el.style.minHeight = Math.ceil(tallest) + "px";
+  return render;
+}
+// Hover and keyboard focus run the same handler.
+function hover(el, on, off) {
+  el.addEventListener("pointerenter", on); el.addEventListener("focus", on);
+  el.addEventListener("pointerleave", off); el.addEventListener("blur", off);
+}
+// Wires a chart's items: hovering one shows it in the strip, a click makes it the reference. toItem(el) returns {key?, name, color,
+// sub?, rows}; mark(hoveredEl, referenceEl) draws the chart's own highlight, either argument null.
+function bindItems(host, els, toItem, mark, hint) {
+  const uid = (host.dataset.uid ||= ++chartCount);
+  const items = els.map((el, i) => { const it = toItem(el); return { ...it, el, id: it.key !== undefined ? `key:${it.key}` : `${uid}:${i}` }; });
+  const render = strip(host, hint, items);
+  let hov = null;
+  const draw = () => {
+    const ref = REF && items.find((it) => it.id === REF.id);
+    mark(hov?.el ?? null, ref?.el ?? null);
+    render(hov, ref);
+  };
+  items.forEach((it) => {
+    hover(it.el, () => { hov = it; draw(); }, () => { if (hov === it) { hov = null; draw(); } });
+    it.el.addEventListener("click", () => setRef(it));
+    it.el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRef(it); } });
+  });
+  refWatchers.set(host, draw);
+  draw();
+}
+
+function lineChart(host, d, W, fit) {
+  const H = height(d, fit ?? 440), multi = d.series.length > 1;
+  const m = { t: 44, r: multi ? Math.min(180, W * 0.25) : 24, b: 56, l: 56 };
+  const time = d.x.type === "time", X = (v) => (time ? Date.parse(v) : v);
+  const fx = time ? fmt.date : F(d.x.format), fy = F(d.y.format);
+  const all = d.series.flatMap((s) => s.points);
+  const xv = all.map((p) => X(p.x)), yv = all.map((p) => p.y);
+  if (d.x.log && xv.some((v) => !(v > 0))) throw new Error("a log x axis needs every x above zero");
+  const yt = d.y.zero ? niceTicks(Math.min(0, ...yv), Math.max(0, ...yv)) : niceTicks(Math.min(...yv), Math.max(...yv));
+  const ys = lin(yt[0], yt.at(-1), H - m.b, m.t);
+  let xs, xt;
+  if (d.x.log) {
+    const lo = Math.min(...xv) / 1.25, hi = Math.max(...xv) * 1.25;
+    xs = logScale(lo, hi, m.l, W - m.r); xt = logTicks(lo, hi, W - m.l - m.r);
+  } else if (time) {
+    const u = [...new Set(xv)].sort((a, b) => a - b);
+    xs = lin(u[0], u.at(-1), m.l, W - m.r); xt = spacedTicks(u.map(xs)).map((j) => u[j]);
+  } else {
+    xt = niceTicks(Math.min(...xv), Math.max(...xv)); xs = lin(xt[0], xt.at(-1), m.l, W - m.r);
+  }
+  const xAxis = xt.map((v) => `<text class="tick" x="${xs(v)}" y="${H - m.b + 20}" text-anchor="middle">${esc(fx(v))}</text>`).join("")
+    + `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>`
+    + (d.x.label ? `<text class="axis-title x" x="${(m.l + W - m.r) / 2}" y="${H - 10}" text-anchor="middle">${esc(d.x.label)}</text>` : "");
+  const series = d.series.map((s, i) => {
+    const c = col(s.color, i), pts = s.points.map((p) => [xs(X(p.x)), ys(p.y)]);
+    const path = pts.map((q, j) => `${j ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join("");
+    return `<g class="series" data-s="${i}"><path class="ln" d="${path}" style="stroke:${c}"/>`
+      + pts.map((q, j) => `<g class="pt" data-s="${i}" data-p="${j}" tabindex="0" role="button" aria-label="${esc(`${s.name}, ${s.points[j].label ?? ""} ${fy(s.points[j].y)}`)}"><circle class="hit" cx="${q[0]}" cy="${q[1]}" r="13"/><circle class="dot" cx="${q[0]}" cy="${q[1]}" r="4.5" style="fill:${c}"/></g>`).join("")
+      + "</g>";
+  }).join("");
+  // Series names sit at the right edge, pushed apart so they never overlap, with a leader line to the last point.
+  let labels = "";
+  if (multi) {
+    const ls = d.series.map((s, i) => {
+      const last = s.points.reduce((a, p) => (X(p.x) > X(a.x) ? p : a));
+      return { i, x: xs(X(last.x)), y: ys(last.y), ly: ys(last.y) };
+    }).sort((a, b) => a.y - b.y);
+    for (let k = 1; k < ls.length; k++) ls[k].ly = Math.max(ls[k].ly, ls[k - 1].ly + 24);
+    const over = ls.length ? ls.at(-1).ly - (H - m.b) : 0;
+    if (over > 0) ls.forEach((l) => (l.ly -= over));
+    const lx = W - m.r + 18;
+    labels = ls.map((l) => {
+      const c = col(d.series[l.i].color, l.i);
+      return `<g class="label" data-s="${l.i}" tabindex="0" role="button" aria-label="${esc(`${UI.highlight} ${d.series[l.i].name}`)}"><line class="leader" x1="${l.x + 8}" y1="${l.y}" x2="${lx - 6}" y2="${l.ly}" style="stroke:${c}"/><rect class="hit" x="${lx - 4}" y="${l.ly - 12}" width="${m.r - 18}" height="24"/><text x="${lx}" y="${l.ly + 4}" style="fill:${c}">${esc(d.series[l.i].name)}</text></g>`;
+    }).join("");
+  }
+  host.innerHTML = svgOpen(host, W, H, true) + yAxis(m, W, ys, yt, fy, d.y.label) + xAxis + series + labels + `<g class="cross"></g></svg>`;
+  const svg = host.querySelector("svg"), cross = svg.querySelector(".cross");
+  const focus = (i) => {
+    svg.classList.toggle("focused", i !== null);
+    svg.querySelectorAll(".series, .label").forEach((g) => g.classList.toggle("on", +g.dataset.s === i));
+  };
+  const at = (g) => { const i = +g.dataset.s, s = d.series[i], p = s.points[+g.dataset.p]; return { i, s, p, c: col(s.color, i), x: xs(X(p.x)), y: ys(p.y) }; };
+  const crosshair = (q, cls) => `<line class="${cls}" x1="${m.l}" x2="${q.x}" y1="${q.y}" y2="${q.y}" style="stroke:${q.c}"/><line class="${cls}" x1="${q.x}" x2="${q.x}" y1="${q.y}" y2="${H - m.b}" style="stroke:${q.c}"/>`
+    + `<text x="${m.l + 6}" y="${q.y - 7}" style="fill:${q.c}">${esc(fy(q.p.y))}</text><text x="${q.x + 6}" y="${H - m.b - 7}" style="fill:${q.c}">${esc(fx(X(q.p.x)))}</text>`;
+  // A hovered point dims the other dots and leaves the lines as they are; the reference keeps a solid crosshair and a ring.
+  const mark = (h, r) => {
+    focus(null); svg.classList.toggle("pointing", !!h);
+    let out = "";
+    if (r) { const q = at(r); out += crosshair(q, "ref") + `<circle class="ring" cx="${q.x}" cy="${q.y}" r="8" style="stroke:${q.c}"/>`; }
+    if (h && h !== r) { const q = at(h); out += crosshair(q, "") + `<circle class="dot" cx="${q.x}" cy="${q.y}" r="7" style="fill:${q.c}"/>`; }
+    cross.innerHTML = out;
+  };
+  const toItem = (g) => {
+    const { s, p, c } = at(g);
+    return { key: p.key, name: s.name, color: c, sub: p.label, rows: withFacts([{ label: d.y.fact || d.y.label, value: p.y, format: d.y.format }, { label: d.x.fact || d.x.label, value: X(p.x), format: time ? "date" : d.x.format }], p.key) };
+  };
+  bindItems(host, [...svg.querySelectorAll(".pt")], toItem, mark, UI.hintPoint);
+  // A series name dims the other series while it is hovered.
+  svg.querySelectorAll(".label").forEach((g) => hover(g, () => { svg.classList.remove("pointing"); focus(+g.dataset.s); }, () => focus(null)));
+}
+
+function barsChart(host, d, W, fit) {
+  // The axis title sits above the value label of a bar that reaches the top tick.
+  const H = height(d, fit ?? 420), m = { t: 58, r: 16, b: 70, l: 56 }, fy = F(d.y.format);
+  const vals = d.groups.flatMap((g) => g.bars.map((b) => b.value));
+  const yt = niceTicks(Math.min(0, ...vals), Math.max(0, ...vals)), ys = lin(yt[0], yt.at(-1), H - m.b, m.t);
+  // Bars too narrow for a value label get none; the strip and the value lines carry the number instead.
+  const sw = (W - m.l - m.r) / (vals.length + d.groups.length - 1), bw = Math.min(sw * 0.86, 64), labelled = sw >= 30;
+  const items = [];
+  let k = 0;
+  const body = d.groups.map((g, gi) => {
+    const c = col(g.color, gi), start = k;
+    const bars = g.bars.map((b, bi) => {
+      const cx = m.l + (k++ + 0.5) * sw, top = ys(Math.max(b.value, 0)), h = Math.max(Math.abs(ys(b.value) - ys(0)), 1);
+      // Within a group, brightness rises with the bar's position: low → high level.
+      const op = g.bars.length > 1 && d.ramp !== false ? 0.75 + (0.25 * bi) / (g.bars.length - 1) : 1;
+      items.push({ g, b, c, cx });
+      return `<g class="bar" data-i="${items.length - 1}" tabindex="0" role="button" aria-label="${esc(`${g.name}, ${b.label ?? ""} ${fy(b.value)}`)}"><rect class="band" x="${cx - sw / 2}" y="${m.t}" width="${sw}" height="${H - m.b - m.t}"/>`
+        + `<rect x="${cx - bw / 2}" y="${top}" width="${bw}" height="${h}" rx="4" style="fill:${c};opacity:${op}"/>`
+        + (labelled ? `<text class="val" x="${cx}" y="${b.value < 0 ? top + h + 14 : top - 7}" text-anchor="middle">${esc(fy(b.value))}</text>` : "")
+        + `<text class="level" x="${cx}" y="${H - m.b + 16}" text-anchor="middle">${esc(b.label ?? "")}</text></g>`;
+    }).join("");
+    const gx = m.l + ((start + k) / 2) * sw;
+    k++;
+    return bars + `<text class="group" x="${gx}" y="${H - m.b + 40}" text-anchor="middle" style="fill:${c}">${esc(g.name)}</text>`;
+  }).join("");
+  host.innerHTML = svgOpen(host, W, H, true) + yAxis(m, W, ys, yt, fy, d.y.label, 32) + `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${ys(0)}" y2="${ys(0)}"/>` + body + `<g class="cross"></g></svg>`;
+  const svg = host.querySelector("svg"), cross = svg.querySelector(".cross");
+  // A hovered bar dims the others and gets a dashed line at its value; the reference keeps its band and a solid line.
+  const valueLine = (el, cls) => {
+    const { b, c } = items[+el.dataset.i], y = ys(b.value);
+    return `<line class="${cls}" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" style="stroke:${c}"/>` + (labelled ? "" : `<text x="${m.l + 6}" y="${y - 7}" style="fill:${c}">${esc(fy(b.value))}</text>`);
+  };
+  const mark = (h, r) => {
+    svg.classList.toggle("focused", !!h);
+    svg.querySelectorAll(".bar").forEach((x) => { x.classList.toggle("on", x === h); x.classList.toggle("sel", x === r); });
+    cross.innerHTML = (r ? valueLine(r, "ref") : "") + (h && h !== r ? valueLine(h, "") : "");
+  };
+  const toItem = (el) => { const { g, b, c } = items[+el.dataset.i]; return { key: b.key, name: g.name, color: c, sub: b.label, rows: withFacts([{ label: d.y.fact || d.y.label, value: b.value, format: d.y.format }], b.key) }; };
+  bindItems(host, [...svg.querySelectorAll(".bar")], toItem, mark, UI.hintBar);
+}
+
+function areaChart(host, d, W, fit) {
+  const side = W >= 760 && d.series.length > 1, PW = side ? W - 324 : W;
+  const H = height(d, fit ?? 400), m = { t: 36, r: 16, b: 40, l: 56 }, fy = F(d.y.format);
+  const xv = d.x.values, n = xv.length, time = typeof xv[0] === "string", fx = time ? fmt.date : F(d.x.format);
+  // Positions follow the x values, so uneven dates keep their real spacing.
+  const X = xv.map((v) => (time ? Date.parse(v) : v)), xsv = lin(X[0], X[n - 1], m.l, PW - m.r), xs = (j) => xsv(X[j]);
+  const sv = d.series.flatMap((s) => s.values);
+  if (d.stack && sv.some((v) => v < 0) && sv.some((v) => v > 0)) throw new Error("a stacked area needs values of one sign");
+  let acc = new Array(n).fill(0);
+  const layers = d.series.map((s) => {
+    const lo = d.stack ? acc : new Array(n).fill(0), hi = d.stack ? lo.map((v, j) => v + s.values[j]) : s.values;
+    if (d.stack) acc = hi;
+    return { lo, hi };
+  });
+  const bounds = layers.flatMap((l) => [...l.lo, ...l.hi]);
+  const yt = niceTicks(Math.min(0, ...bounds), Math.max(0, ...bounds)), ys = lin(yt[0], yt.at(-1), H - m.b, m.t);
+  const line = (a) => a.map((v, j) => `${j ? "L" : "M"}${xs(j).toFixed(1)},${ys(v).toFixed(1)}`).join("");
+  const paths = layers.map((l, i) => {
+    const c = col(d.series[i].color, i);
+    // A single observation has no width to fill, so it is drawn as a dot.
+    if (n === 1) return `<g class="layer" data-s="${i}"><circle class="dot" cx="${xs(0)}" cy="${ys(l.hi[0])}" r="4.5" style="fill:${c}"/></g>`;
+    if (d.stack) {
+      const back = l.lo.map((v, j) => `L${xs(n - 1 - j).toFixed(1)},${ys(l.lo[n - 1 - j]).toFixed(1)}`).join("");
+      return `<g class="layer" data-s="${i}"><path d="${line(l.hi)}${back}Z" style="fill:${c};stroke:var(--bg);stroke-width:0.6"/></g>`;
+    }
+    const fill = d.series.length === 1 ? `<path d="${line(l.hi)}L${xs(n - 1)},${ys(0)}L${xs(0)},${ys(0)}Z" style="fill:${c};fill-opacity:0.25"/>` : "";
+    return `<g class="layer" data-s="${i}">${fill}<path class="ln" d="${line(l.hi)}" style="stroke:${c}"/></g>`;
+  }).join("");
+  const xAxis = spacedTicks(X.map(xsv)).map((j) => `<text class="tick" x="${xs(j)}" y="${H - m.b + 20}" text-anchor="middle">${esc(fx(xv[j]))}</text>`).join("");
+  host.innerHTML = `<div class="area-wrap${side ? " side" : ""}"><div>${svgOpen(host, PW, H)}${yAxis(m, PW, ys, yt, fy, d.y.label)}${paths}${xAxis}<g class="cross"></g></svg></div><div class="readout"></div></div>`;
+  const svg = host.querySelector("svg"), cross = svg.querySelector(".cross"), readout = host.querySelector(".readout");
+  // Rows keep one order, by the period average, so they do not jump while the pointer moves.
+  const order = d.series.map((s, i) => [i, s.values.reduce((a, v) => a + v, 0)]).sort((a, b) => b[1] - a[1]).map(([i]) => i);
+  const asShare = d.y.format === "pct";
+  const focus = (i) => {
+    svg.classList.toggle("focused", i !== null);
+    svg.querySelectorAll(".layer").forEach((g) => g.classList.toggle("on", +g.dataset.s === i));
+    readout.querySelectorAll(".item").forEach((r) => r.classList.toggle("on", +r.dataset.s === i));
+  };
+  // The readout lists every series at one x: the hovered one, or the last by default. With shares on the y axis the last
+  // column is the change since the first x in percentage points; otherwise it is the share of the total at that x.
+  const show = (j) => {
+    const total = d.series.reduce((a, s) => a + s.values[j], 0);
+    readout.innerHTML = `<div class="head"><span></span><span>${esc(fx(xv[j]))}</span><span>${esc(UI.value)}</span><span>${asShare ? "Δ" : esc(UI.share)}</span></div>`
+      + order.map((i, r) => {
+        const s = d.series[i], v = s.values[j], share = total ? v / total : 0, c = col(s.color, i);
+        const last = asShare ? change(s.values[0], v, "pct") : fmt.pct(share);
+        return `<div class="item" data-s="${i}"><span class="rank">${r + 1}</span><span class="name" style="color:${c}">${esc(s.name)}<i style="width:${(share * 100).toFixed(1)}%;background:${c}"></i></span><span>${esc(fy(v))}</span><span class="share">${esc(last)}</span></div>`;
+      }).join("");
+    readout.querySelectorAll(".item").forEach((r) => hover(r, () => focus(+r.dataset.s), () => focus(null)));
+  };
+  show(n - 1);
+  // Under the pointer: the stacked layer whose band holds it, or the nearest line; it gets the highlight and the dot.
+  svg.addEventListener("pointermove", (e) => {
+    const b = svg.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    if (x < m.l || x > PW - m.r || y < m.t || y > H - m.b) { cross.innerHTML = ""; focus(null); show(n - 1); return; }
+    const xval = n > 1 ? X[0] + ((x - m.l) / (PW - m.l - m.r)) * (X[n - 1] - X[0]) : X[0];
+    const v = yt[0] + ((H - m.b - y) / (H - m.b - m.t)) * (yt.at(-1) - yt[0]);
+    // The readout uses the nearest observation; the hit test uses the drawn boundaries, interpolated at the pointer.
+    let j = 0;
+    X.forEach((xx, k) => { if (Math.abs(xx - xval) < Math.abs(X[j] - xval)) j = k; });
+    let k = 0;
+    while (k < n - 2 && X[k + 1] < xval) k++;
+    const t = n > 1 ? Math.min(1, Math.max(0, (xval - X[k]) / (X[k + 1] - X[k] || 1))) : 0;
+    const at = (a) => (n > 1 ? a[k] + (a[k + 1] - a[k]) * t : a[0]);
+    let i = d.stack ? layers.findIndex((l) => v >= Math.min(at(l.lo), at(l.hi)) && v <= Math.max(at(l.lo), at(l.hi))) : -1;
+    if (!d.stack) i = layers.reduce((a, l, q) => (Math.abs(at(l.hi) - v) < Math.abs(at(layers[a].hi) - v) ? q : a), 0);
+    show(j);
+    focus(i < 0 ? null : i);
+    cross.innerHTML = `<line class="v" x1="${xs(j)}" x2="${xs(j)}" y1="${m.t}" y2="${H - m.b}"/>`
+      + (i < 0 ? "" : `<circle class="dot" cx="${xs(j)}" cy="${ys(layers[i].hi[j])}" r="3.5" style="fill:${col(d.series[i].color, i)};stroke-width:1.5"/>`);
+  });
+  svg.addEventListener("pointerleave", () => { cross.innerHTML = ""; focus(null); show(n - 1); });
+}
+
+// Two sides compared over time: the line is a − b, coloured and filled by the side that leads, with both values and the
+// lead above it for the hovered x (the last by default). Arrow keys step through the x values.
+function leadChart(host, d, W, fit) {
+  const xv = d.x.values, n = xv.length, time = typeof xv[0] === "string", fx = time ? fmt.date : F(d.x.format), f = F(d.format);
+  const pct = d.format === "pct", ca = col(d.a.color ?? 1, 0), cb = col(d.b.color ?? 2, 1);
+  const lead = d.a.values.map((v, j) => v - d.b.values[j]);
+  const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
+  const fl = (v, digits = 1) => sign(v) + (pct ? num(Math.abs(v) * 100, digits) : f(Math.abs(v)));
+  const H = height(d, fit ?? 460), m = { t: 35, r: 16, b: 30, l: 56 };
+  const up = niceTicks(0, Math.max(...lead.map(Math.abs)) || 1, 2), T = up.at(-1);
+  // Tick labels carry as many decimals as the step needs, so a small lead does not read as +0.
+  const stepPP = (up[1] - up[0]) * (pct ? 100 : 1), tickDigits = [0, 1, 2, 3].find((k) => Math.abs(Math.round(stepPP * 10 ** k) - stepPP * 10 ** k) < 1e-6) ?? 3;
+  const ys = lin(-T, T, H - m.b, m.t), ticks = [...up.slice(1).map((v) => -v), ...up].sort((a, b) => b - a);
+  const X = xv.map((v) => (time ? Date.parse(v) : v)), xsv = lin(X[0], X[n - 1], m.l, W - m.r), xs = (j) => xsv(X[j]);
+  // Clip ids are per chart instance: two charts may draw the same data block at different widths.
+  host.dataset.uid ||= ++chartCount;
+  const id = "lead-" + host.dataset.uid, z = ys(0);
+  const line = lead.map((v, j) => `${j ? "L" : "M"}${xs(j).toFixed(1)},${ys(v).toFixed(1)}`).join("");
+  const area = `${line}L${xs(n - 1).toFixed(1)},${z}L${xs(0).toFixed(1)},${z}Z`;
+  const half = (name, c) => `<g clip-path="url(#${id}-${name})"><path d="${area}" style="fill:${c};fill-opacity:0.1"/><path d="${line}" style="fill:none;stroke:${c};stroke-width:2.5;stroke-linejoin:round"/></g>`;
+  const grid = ticks.map((v) => `<line class="${v ? "lead-grid" : "zero"}" x1="${m.l}" x2="${W - m.r}" y1="${ys(v)}" y2="${ys(v)}"/><text class="tick" x="${m.l - 10}" y="${ys(v) + 4}" text-anchor="end">${esc(v ? fl(v, tickDigits) : d.even || UI.even)}</text>`).join("");
+  // The last x is always labelled, as the default readout; a neighbour too close to its end-anchored label is dropped.
+  const pos = X.map(xsv), tj = spacedTicks(pos);
+  if (tj.at(-1) !== n - 1) tj.push(n - 1);
+  while (tj.length > 2 && pos[n - 1] - pos[tj.at(-2)] < 90) tj.splice(-2, 1);
+  const xAxis = tj.map((j) => `<text class="tick" x="${xs(j)}" y="${H - 8}" text-anchor="${j === 0 ? "start" : j === n - 1 ? "end" : "middle"}">${esc(fx(xv[j]))}</text>`).join("");
+  const shift = lead[n - 1] - lead[0];
+  host.innerHTML = `<div class="lead-score"><div style="color:${ca}"><span>${esc(d.a.name)}</span><strong class="va"></strong></div>`
+    + `<div class="mid"><span class="at"></span><strong><span class="vl"></span>${pct ? `<small>${esc(UI.pp)}</small>` : ""}</strong><span class="who"></span></div>`
+    + `<div class="right" style="color:${cb}"><span>${esc(d.b.name)}</span><strong class="vb"></strong></div></div>`
+    + svgOpen(host, W, H) + `<defs><clipPath id="${id}-a"><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${z - m.t}"/></clipPath>`
+    + `<clipPath id="${id}-b"><rect x="${m.l}" y="${z}" width="${W - m.l - m.r}" height="${H - m.b - z}"/></clipPath></defs>`
+    + grid + `<text class="side-label" x="${m.l}" y="17" style="fill:${ca}">${esc(`${d.a.name} ${UI.leads}`)} ↑</text><text class="side-label" x="${W - m.r}" y="17" text-anchor="end" style="fill:${cb}">↓ ${esc(`${d.b.name} ${UI.leads}`)}</text>`
+    + half("a", ca) + half("b", cb) + xAxis + `<g class="cross"></g></svg>`
+    + `<div class="lead-foot"><span>${esc(d.note || "")}</span><span>${esc(`${fl(Math.abs(shift)).replace("+", "")}${pct ? ` ${UI.pp}` : ""} ${UI.toward} ${shift >= 0 ? d.a.name : d.b.name} ${UI.since} ${fx(xv[0])}`)}</span></div>`;
+  const svg = host.querySelector("svg"), cross = svg.querySelector(".cross"), q = (s) => host.querySelector(s);
+  const set = (j) => {
+    const v = lead[j], c = v > 0 ? ca : v < 0 ? cb : "var(--fg-3)";
+    const fv = (x) => (pct ? num(x * 100, 1) + "%" : f(x));
+    q(".va").textContent = fv(d.a.values[j]); q(".vb").textContent = fv(d.b.values[j]);
+    q(".at").textContent = fx(xv[j]); q(".vl").textContent = fl(v);
+    q(".who").textContent = v > 0 ? `${d.a.name} ${UI.leads}` : v < 0 ? `${d.b.name} ${UI.leads}` : UI.even;
+    cross.innerHTML = `<line class="v" x1="${xs(j)}" x2="${xs(j)}" y1="${m.t}" y2="${H - m.b}"/><circle cx="${xs(j)}" cy="${ys(v)}" r="4" style="fill:${c};stroke:var(--bg);stroke-width:1.5"/>`;
+    at = j;
+  };
+  let at = n - 1;
+  set(at);
+  svg.addEventListener("pointermove", (e) => {
+    const x = X[0] + ((e.clientX - svg.getBoundingClientRect().left - m.l) / (W - m.l - m.r)) * (X[n - 1] - X[0]);
+    set(X.reduce((a, xx, k) => (Math.abs(xx - x) < Math.abs(X[a] - x) ? k : a), 0));
+  });
+  svg.addEventListener("pointerleave", () => set(n - 1));
+  host.tabIndex = 0;
+  host.onkeydown = (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); set(Math.min(n - 1, Math.max(0, at + (e.key === "ArrowRight" ? 1 : -1)))); }
+  };
+}
+
+// Horizontal bars measured from a zero axis, for many named items with long labels; each row is hoverable across its full width.
+function hbarChart(host, d, W) {
+  const f = F(d.x.format), rows = d.rows, valueW = 64, rowH = 28;
+  if (!rows.length) throw new Error("an hbar needs at least one row");
+  // The label column is as wide as the longest label, up to 45% of the chart; a longer label ends in an ellipsis and keeps its
+  // full text in a tooltip, so no label runs past the chart's left edge.
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = `12px ${getComputedStyle(host).fontFamily}`;
+  const wide = (t) => ctx.measureText(t).width, labelW = Math.min(Math.max(...rows.map((r) => wide(r.label))) + 12, W * 0.45);
+  const clip = (t) => { if (wide(t) <= labelW - 12) return t; while (t && wide(t + "…") > labelW - 12) t = t.slice(0, -1); return t + "…"; };
+  const min = Math.min(...rows.map((r) => r.value), 0), max = Math.max(...rows.map((r) => r.value), 0);
+  const left = labelW + (min < 0 ? valueW : 0), scale = (W - left - valueW) / (max - min || 1), zero = left - min * scale;
+  const body = rows.map((r, i) => {
+    const y = i * rowH, bw = Math.abs(r.value) * scale, bx = r.value < 0 ? zero - bw : zero;
+    return `<g class="row" data-i="${i}" tabindex="0" role="button" aria-label="${esc(`${r.label}, ${f(r.value)}`)}"><rect class="band" x="0" y="${y}" width="${W}" height="${rowH}"/>`
+      + `<text x="${labelW - 12}" y="${y + 18}" text-anchor="end"><title>${esc(r.label)}</title>${esc(clip(r.label))}</text>`
+      + `<rect class="bar-h${r.focus ? " focus" : ""}" x="${bx}" y="${y + 7}" width="${bw}" height="${rowH - 14}" rx="2"/>`
+      + `<text class="val" x="${r.value < 0 ? bx - 6 : bx + bw + 6}" y="${y + 18}" text-anchor="${r.value < 0 ? "end" : "start"}">${esc(f(r.value))}</text></g>`;
+  }).join("");
+  const H = rows.length * rowH;
+  host.innerHTML = svgOpen(host, W, H, true) + `<line class="base" x1="${zero}" x2="${zero}" y1="0" y2="${H}"/>${body}<g class="cross"></g></svg>`;
+  const svg = host.querySelector("svg"), cross = svg.querySelector(".cross");
+  const valueLine = (el, cls) => { const x = zero + rows[+el.dataset.i].value * scale; return `<line class="${cls}" x1="${x}" x2="${x}" y1="0" y2="${H}"/>`; };
+  const mark = (h, r) => {
+    svg.classList.toggle("focused", !!h);
+    svg.querySelectorAll(".row").forEach((x) => { x.classList.toggle("on", x === h); x.classList.toggle("sel", x === r); });
+    cross.innerHTML = (r ? valueLine(r, "ref") : "") + (h && h !== r ? valueLine(h, "") : "");
+  };
+  const toItem = (el) => { const r = rows[+el.dataset.i]; return { key: r.key, name: r.label, color: "var(--fg)", rows: withFacts([{ label: d.x.fact || d.x.label || UI.value, value: r.value, format: d.x.format }], r.key) }; };
+  bindItems(host, [...svg.querySelectorAll(".row")], toItem, mark, UI.hintRow);
+}
+
+const charts = { line: lineChart, bars: barsChart, area: areaChart, lead: leadChart, hbar: hbarChart };
+// The chart alone in its section is drawn once at its default height, then again at the height that makes the section fill the
+// screen under the header. An hbar keeps the height its rows need, and a data block's "height" wins. Narrow or short windows,
+// where the stylesheet turns snapping off and the sections scroll freely, keep the default height.
+const free = () => getComputedStyle(document.documentElement).scrollSnapType === "none";
+function draw(host, data) {
+  const kind = host.dataset.chart, W = host.clientWidth, sec = host.closest("main > section");
+  charts[kind](host, data, W);
+  if (free() || kind === "hbar" || data.height !== undefined || !sec || sec.querySelectorAll(".chart").length !== 1) return;
+  sec.style.minHeight = "0";
+  const H = host.querySelector("svg").height.baseVal.value, room = innerHeight - 60 - sec.offsetHeight;
+  sec.style.minHeight = "";
+  charts[kind](host, data, W, Math.max(280, Math.round(H + room)));
+}
+const hosts = [...document.querySelectorAll(".chart[data-chart]")].map((host) => {
+  const data = JSON.parse(document.getElementById(host.dataset.data).textContent);
+  let width = 0;
+  new ResizeObserver(() => { if (host.clientWidth && host.clientWidth !== width) { width = host.clientWidth; draw(host, data); } }).observe(host);
+  return { host, data };
+});
+let screenH = innerHeight;
+addEventListener("resize", () => { if (innerHeight !== screenH) { screenH = innerHeight; hosts.forEach(({ host, data }) => host.clientWidth && draw(host, data)); } });
+
+// Click a header with data-sort to sort; numeric cells sort by data-value.
+document.querySelectorAll("th[data-sort]").forEach((th) => th.addEventListener("click", () => {
+  const table = th.closest("table"), i = [...th.parentNode.children].indexOf(th);
+  const dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+  table.querySelectorAll("th").forEach((x) => x.removeAttribute("aria-sort"));
+  th.setAttribute("aria-sort", dir);
+  const key = (tr) => { const td = tr.children[i]; return td.dataset.value !== undefined ? Number(td.dataset.value) : td.textContent.trim(); };
+  const body = table.tBodies[0];
+  [...body.rows].sort((a, b) => {
+    const x = key(a), y = key(b), c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+    return dir === "ascending" ? c : -c;
+  }).forEach((tr) => body.appendChild(tr));
+}));
+
+// A table row with data-key is the same item as the points and bars with that key: a click makes it the reference.
+if (document.querySelector("tr:not([data-key]) td[data-fact]")) throw new Error("a data-fact cell needs a row with data-key");
+document.querySelectorAll("tbody tr[data-key]").forEach((tr) => {
+  const key = tr.dataset.key, item = { id: `key:${key}`, key, name: tr.dataset.name || tr.cells[0].textContent.trim(), color: "var(--fg)", rows: withFacts([], key) };
+  tr.querySelectorAll("td[data-fact]").forEach((td) => {
+    const r = item.rows.find((x) => x.label === td.dataset.fact);
+    if (!r) throw new Error(`no fact ${JSON.stringify(td.dataset.fact)} for key ${JSON.stringify(key)}`);
+    td.textContent = F(r.format)(r.value); td.dataset.value = r.value; td.classList.add("num");
+  });
+  tr.tabIndex = 0;
+  // A link or control inside the row keeps its own click and keys.
+  tr.addEventListener("click", (e) => { if (!e.target.closest("a, button, input, select, textarea, summary")) setRef(item); });
+  tr.addEventListener("keydown", (e) => { if (e.target === tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setRef(item); } });
+  refWatchers.set(tr, () => tr.classList.toggle("sel", REF?.id === item.id));
+});
+
+// The header links one section each, in order, by its data-nav; underline the link of the section in view.
+document.querySelector("header nav").innerHTML = [...document.querySelectorAll("main > section[id][data-nav]")]
+  .map((sec) => `<a href="#${esc(sec.id)}">${esc(sec.dataset.nav)}</a>`).join("");
+const links = [...document.querySelectorAll("header nav a")];
+const sectionObserver = new IntersectionObserver((entries) => entries.forEach((e) => {
+  if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id));
+}), { rootMargin: "-40% 0px -55% 0px" });
+document.querySelectorAll("main section[id]").forEach((s) => sectionObserver.observe(s));
+</script>
+</body>
+</html>

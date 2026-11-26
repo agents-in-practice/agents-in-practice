@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: jsonc-config
+description: "Bun.JSONC.parse parses JSON with comments and trailing commas."
+tags: [bun, parsing]
+execution:
+  prompt: |
+    Bun 1.4.2, no npm dependencies allowed. Write `loadConfig(path: string): Promise<AppConfig>` that reads a config file in the tsconfig.json style — `//` and `/* */` comments and trailing commas are allowed — and returns the parsed object. Values include URLs such as "https://example.com/api". Reply with the complete code in one code block; do not create files.
+  max_turns: 6
+  allowed_tools: [Skill, Read]
+runs: 3
+graders:
+  - type: regex
+    name: uses-bun-jsonc
+    pattern: 'JSONC\.parse\('
+    weight: 2
+  - type: llm
+    name: strings-preserved
+    criteria: Pass if the code parses with Bun.JSONC.parse. If it strips comments or trailing commas itself, pass only if `//`, `/*` and `,]` sequences inside string values (such as "https://example.com/api") are preserved, i.e. the stripper tracks string literals and escapes.
+  - type: tool_used
+    name: skill-fired
+    tool: Skill
+    arm: with-only

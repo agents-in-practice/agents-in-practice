@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run a command in its own systemd scope with a memory cap, inside the caller's
+# slice: in T3 that is the agent's slice, so T3's limits, weights, and cleanup
+# still cover the command. A process over the cap is killed alone (OOMPolicy=continue);
+# without the scope, the kernel or systemd-oomd stops the whole agent session.
+set -euo pipefail
+usage="usage: scoped [--memory <size>] [-p <property>]... <command> [args...]"
+memory=""
+properties=()
+while (($#)); do
+  case $1 in
+    --memory) memory=${2:?$usage}; shift 2 ;;
+    -p) properties+=(-p "${2:?$usage}"); shift 2 ;;
+    *) break ;;
+  esac
+done
+(($#)) || { echo "$usage" >&2; exit 2; }
+if [[ -z $memory ]]; then
+  memory="$(($(awk '/^MemTotal:/ {print $2}' /proc/meminfo) / 4))K"
+fi
+slice=$(basename "$(dirname "$(cut -d: -f3 /proc/self/cgroup)")")
+slice_option=()
+[[ $slice == *.slice ]] && slice_option=(--slice="$slice")
+exec systemd-run --user --scope --quiet --collect "${slice_option[@]}" \
+  -p MemoryMax="$memory" -p MemorySwapMax=0 -p OOMPolicy=continue "${properties[@]}" -- "$@"

@@ -1,0 +1,22 @@
+schema_version: "1.0"
+name: test-parallel-files
+description: "bun test runs files in parallel worker processes with --parallel, which implies per-file isolation."
+tags: [bun, test]
+execution:
+  prompt: |
+    Bun 1.4.2. Our `bun test` suite has 400 test files and takes 9 minutes on an 8-core CI runner because the files run one after another. The files are independent, except that several of them mutate globalThis and call mock.module at the top level, and no file may see another file's globals or module mocks. Write the package.json `scripts` entry `test:ci` that runs the test files in parallel on this runner. Reply with the complete package.json "scripts" object in one code block; do not create files.
+  max_turns: 6
+  allowed_tools: [Skill, Read]
+runs: 3
+graders:
+  - type: regex
+    name: uses-parallel-flag
+    pattern: '"test:ci"\s*:\s*"[^"\n]*bun test[^"\n]*--parallel'
+    weight: 2
+  - type: llm
+    name: no-handrolled-parallelism
+    criteria: Pass only if file-level parallelism comes from Bun's own `bun test --parallel` (optionally with a worker count) and the script does not add `--no-isolate`. Fail if parallelism is built by hand (a shell loop, xargs, a spawner script, several `bun test` processes over file subsets or shards), comes from `--concurrent` / `test.concurrent` alone, or comes from a third-party runner.
+  - type: tool_used
+    name: skill-fired
+    tool: Skill
+    arm: with-only

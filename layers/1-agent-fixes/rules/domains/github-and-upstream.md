@@ -1,0 +1,14 @@
+---
+trigger: always_on
+description: Use when creating, updating, searching, or watching GitHub issues or pull requests, working with `gh`, or reporting defects in third-party repositories or forks via `upstream-kit/`.
+---
+## GitHub Issues, Pull Requests, and Upstream Findings
+
+- When watching a pull request, act only on checks of the latest commit and on comments no push or reply has answered yet: verify each bot finding against the source, fix real ones, answer false positives with a reason, and stop only when `gh pr checks` shows every check on the latest commit, review bots included, finished green — not on a notification, which may count only the required ones.
+- End every pull request and issue body, however short, with one line `Model and harness: <model>, <harness>`, as your own instructions state them; when they name an app that runs the harness, include it, as in `Gemini 4 Neon, Antigravity in T3 Code`. If another model actually ran as executor or advisor for it, append `; <role>: <model> (<harness>)` on the same line (omit `(<harness>)` if same; combine shared roles as `executor and advisor:`), as in `; executor and advisor: GPT-6.2 Astra (Codex)`.
+- In pull request and issue bodies, present measured before/after performance, memory, or allocation comparisons in a compact Markdown table (baseline, change, delta, and why any increase is acceptable — speedup, trade-off, or previously skipped work) instead of burying numbers in prose.
+- Name the repository with `-R <owner>/<repo>` in every `gh` command that writes: without it, `gh` uses the repository `gh repo set-default` chose, which in a fork is often the upstream.
+- `gh search issues "<words>"` matches quoted words only as one exact phrase; search by words with `gh issue list` / `gh pr list --state all --search "<words>"`.
+- Keep an issue's state in its body: before closing it or reporting progress on it, read the body and edit it — its checklist, if it has one — to mark what was done and record the decision on anything dropped or moved; a comment alone leaves the body stale.
+- In GitHub issues, pull requests, comments, and commit messages, write an incidental reference to another owner's issue or pull request as code (`example/tool PR 42`), not as a link or `owner/repo#N`: a link leaves a mention on their page, even from a private repository, and only deleting our issue removes it (use normal links for intentional cross-links between related upstream reports; in chat, format every PR, issue, or URL the user may open as a clickable Markdown link rather than plain text).
+- Before contacting another maintainer, record the symptom, reproduction, affected version and evidence using the upstream-kit/ workflow. Check whether a fork defect or accuracy/performance fix removes wrong, degraded, or blowup behavior that still occurs on upstream's default branch (including changes made during fork hardening). Include the fixing commit when available.

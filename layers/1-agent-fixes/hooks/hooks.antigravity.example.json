@@ -1,0 +1,43 @@
+{
+  "agent-guards": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/run-command-guards.py\" --portable",
+            "timeout": 15
+          }
+        ]
+      },
+      {
+        "matcher": "^read_file$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/deny-read-pdf.py\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": ".*(unwatch_pull_request|delegate_task)$|^call_mcp_tool$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/mcp-guards.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/project-doc-budget.py\"",
+        "timeout": 5
+      }
+    ]
+  }
+}

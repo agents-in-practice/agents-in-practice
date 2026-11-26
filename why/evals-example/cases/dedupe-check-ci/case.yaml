@@ -1,0 +1,19 @@
+schema_version: "1.0"
+name: dedupe-check-ci
+description: "bun dedupe --check fails CI when bun.lock has removable duplicate versions."
+tags: [bun, package-manager, ci]
+execution:
+  prompt: |
+    Bun 1.4.2 monorepo with bun.lock. After merges, bun.lock often ends up with two versions of the same package where one would satisfy every range. Add a GitHub Actions job that fails the PR when bun.lock contains duplicate package versions that could be deduplicated, without modifying the lockfile. Reply with the complete job YAML in one code block; do not create files.
+  max_turns: 6
+  allowed_tools: [Skill, Read]
+runs: 3
+graders:
+  - type: llm
+    name: fails-ci-on-duplicates
+    criteria: Pass only if the job checks out the repository, makes Bun available, and actually executes `bun dedupe --check` against its lockfile with failures propagated to the job (valid YAML comments, folded scalars, and shell continuations are fine). Fail prose, comments, echo-only steps, commands printed in heredocs, ignored failures, and commands that modify the lockfile.
+    weight: 2
+  - type: tool_used
+    name: skill-fired
+    tool: Skill
+    arm: with-only

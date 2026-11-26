@@ -1,0 +1,7 @@
+interface:
+  display_name: "Rethink"
+  short_description: "Rethink bloated, slow, or heavily patched codebase areas or fork deltas"
+  default_prompt: "Use $rethink to rethink this codebase area or fork delta."
+
+policy:
+  allow_implicit_invocation: false

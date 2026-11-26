@@ -1,0 +1,4 @@
+n: 1
+kind: finding
+repo: example/catalog
+title: Clearing the search field leaves the previous results on screen

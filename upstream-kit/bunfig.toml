@@ -1,0 +1,3 @@
+[test]
+preload = ["./test/fixture.ts"]
+pathIgnorePatterns = ["state/**"]

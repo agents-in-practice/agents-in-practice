@@ -1,0 +1,9 @@
+{
+  "name": "runtime-examples",
+  "version": "0.1.0",
+  "description": "Compare responses with and without the Bun runtime skill.",
+  "license": "MIT",
+  "author": {
+    "name": "Contributors"
+  }
+}

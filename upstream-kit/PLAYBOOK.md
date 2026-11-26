@@ -1,0 +1,23 @@
+# Before contributing upstream
+
+Use this checklist before drafting an issue, PR, discussion, or comment. Record what you checked, the commit you checked, and the decision the evidence supports.
+
+1. **Read the project's rules.** On the upstream default branch, read CONTRIBUTING.md, the destination template (including required form fields), and the AI-contribution policy. Classify the proposal as a product defect, a documentation or instruction edit, or a feature request. Identify whether maintainers must agree first and where that agreement belongs. A “tiny obvious bug fix” exception usually covers product behavior. An edit to advice given to contributors can be one sentence, demonstrably correct, and still require prior agreement. If required, obtain that agreement before opening a PR.
+2. **Establish the symptom.** Record the affected build, environment, surface, minimal input, expected behavior, and actual result. Ask for the missing reproduction step when you cannot reproduce it. Distinguish what the reporter saw from what you independently observed.
+3. **Search by words.** Replace the placeholders with the upstream repository and a few distinctive terms. Try synonyms and search recently closed reports as well as open ones.
+
+   ```sh
+   gh issue list -R <owner>/<repo> --state all --search "<words>"
+   gh pr list -R <owner>/<repo> --state all --search "<words>"
+   ```
+
+   For example, search for `preview visible false` even when the report says “false while the preview is visible.” The shell quotes keep the search query together. With the different command `gh search issues "<words>"`, the GitHub CLI's `formatKeywords` and `quote` in `pkg/search/query.go` wrap a multi-word positional argument in literal phrase quotes. An empty exact-phrase result can hide an existing report with the same words in a different order. Explicitly naming the upstream avoids searching your fork. Read the results and closure reasons.
+4. **Check fresh upstream.** In a checkout whose origin points to upstream, run `git fetch origin`. Read `git log <installed>..origin/main -- <affected-paths>` using the installed build's commit or tag. Substitute the actual default branch or upstream remote when different. Reproduce on the fetched commit in a clean checkout. Inspect recently closed issues, merged fixes, and the actual diffs of relevant open PRs. If a fix already exists, record its link and whether it covers this reproduction.
+5. **Choose one actionable destination.** File an issue for broken behavior. Use a discussion for a feature idea when the project directs requests there. If an open PR already changes the faulty path, consider giving its author the reproduction there. One independent fix gets one report or PR. Cross-link separate fixes. When one fix resolves multiple symptoms, demonstrate them together in one PR.
+6. **Lead with live proof.** Give a maintainer the input and exact steps to run on the base, the observable failure there, and the result of those same steps on the proposed head. Follow with the regression tests and their results. Attach redacted before/after screenshots for any visible UI or rendering defect, using the same viewport and input; when the difference is subtle (near colour, soft shadow, 1–2 px shift, or tiny dense elements), add an alternating cropped, enlarged `.gif` with labelled frames beside the static image rather than relying on a pixel-diff map. Identify any result still unverified.
+7. **Review the public surface.** Inspect the title, body, patch, logs, reproduction files, links, and screenshots. Remove home paths, tokens, secrets, private repository or project names, and personal text in tabs, windows, or notifications. Use synthetic input and inspect the final image pixels.
+8. **Get human review before publishing.** Show the exact destination, prepared text, and attachments. Publish only after approval. Follow the repository's disclosure rules and include `Model and harness: <model>, <harness>` with the actual values on agent-written posts, appending `; <role>: <model> (<harness>)` on the same line for any other model that actually ran as executor or advisor (omit `(<harness>)` if same; combine shared roles as `executor and advisor:`). If AI-written posts are forbidden, flag the draft `by_hand`, give the reviewer private factual notes, and leave authorship and submission to them.
+
+## Keeping an embedded copy current
+
+When a CLI or triage bot embeds this file for offline use, generate its bundled text from the canonical Markdown when possible. Test the actual text supplied by the offline entry point against the file's bytes, including the trailing newline. Run that test in CI so editing either copy alone fails.

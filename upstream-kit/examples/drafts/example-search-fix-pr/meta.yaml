@@ -1,0 +1,6 @@
+n: 2
+kind: pr
+repo: example/catalog
+title: Match search words in any order
+base: main
+head: contributor:match-words

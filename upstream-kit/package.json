@@ -1,0 +1,27 @@
+{
+  "name": "upstream-kit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "bun src/server.ts",
+    "build": "bun src/build.ts",
+    "decisions": "bun src/decisions-cli.ts",
+    "finding": "bun src/finding.ts",
+    "number": "bun src/number.ts",
+    "finish": "bun src/finish.ts",
+    "check": "tsc --noEmit && oxlint && oxfmt --check src page test && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "oxfmt": "^0.73.0",
+    "oxlint": "^1.88.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@tanstack/virtual-core": "^3.19.4",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-to-string": "^4.0.0",
+    "morphdom": "^2.7.8",
+    "yaml": "^2.9.1"
+  }
+}

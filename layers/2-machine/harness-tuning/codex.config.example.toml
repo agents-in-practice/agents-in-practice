@@ -1,0 +1,17 @@
+[shell_environment_policy.set]
+LC_MESSAGES = "C.UTF-8"
+LC_NUMERIC = "C.UTF-8"
+
+[apps.connector_openai_pages]
+enabled = false
+
+[[skills.config]]
+name = "pages:write-page"
+enabled = false
+
+[tui]
+status_line = ["model-with-reasoning", "git-branch", "run-state", "context-remaining"]
+
+[mcp_servers.chrome-devtools]
+command = "bunx"
+args = ["--bun", "chrome-devtools-mcp@latest", "--browserUrl", "http://127.0.0.1:9222", "--no-usage-statistics"]

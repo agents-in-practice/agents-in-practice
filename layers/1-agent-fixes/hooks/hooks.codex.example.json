@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/deny-broad-process-match.py\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/deny-destructive.py\"",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "unwatch_pull_request$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/keep-pr-watch.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{python} \"{repo}/layers/1-agent-fixes/hooks/project-doc-budget.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Field notes"
+  short_description: "Record findings or apply them to a project"
+  default_prompt: "Use $field-notes to record this thread's findings."
+
+policy:
+  allow_implicit_invocation: false

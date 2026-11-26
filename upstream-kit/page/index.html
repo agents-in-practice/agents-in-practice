@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Upstream drafts</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header id="header">
+      <p class="brand">Upstream drafts</p>
+      <nav class="tabs" id="tabs" aria-label="Decisions"></nav>
+      <span class="ink" id="tabs-ink" aria-hidden="true"></span>
+      <div class="tools">
+        <span class="status" id="status" role="status"></span>
+        <button class="add" id="add" type="button" aria-label="New finding" title="Record a problem in an upstream project (key n)">
+          +<span> Finding</span>
+        </button>
+        <button class="handoff" id="handoff" type="button" hidden></button>
+        <label class="search"
+          ><svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="7" cy="7" r="5" />
+            <path d="m11 11 3.5 3.5" />
+          </svg>
+          <input id="q" type="search" placeholder="Search" autocomplete="off" aria-label="Search drafts"
+        /></label>
+      </div>
+    </header>
+    <div class="app">
+      <aside class="rail" aria-label="Filters">
+        <div class="group repos">
+          <p>Repository</p>
+          <div id="f-repo"></div>
+        </div>
+        <div class="group" id="g-state">
+          <p>Status</p>
+          <div id="f-state"></div>
+        </div>
+        <div class="group">
+          <p>Kind</p>
+          <div id="f-kind"></div>
+        </div>
+      </aside>
+      <section class="list" aria-label="Drafts">
+        <div class="lost" id="broken" role="status" hidden></div>
+        <div class="lost" id="lost" hidden></div>
+        <div class="count">
+          <span id="count"
+            ><span id="count-n"></span> <span class="w"><span id="count-w"></span><span aria-hidden="true">drafts</span></span></span
+          ><span class="sort" id="sort" role="group" aria-label="Sort order"></span
+          ><button id="seen-all" type="button" title="Mark all as seen" aria-label="Mark all as seen" hidden>✓<span> all</span></button>
+        </div>
+        <div class="rows" id="rows" role="listbox" aria-label="Draft list" tabindex="0">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </section>
+      <article class="detail" id="detail">
+        <div class="scroll" id="main">
+          <button class="btn back" type="button" id="back">← Back to list</button>
+          <div class="sheet" id="sheet">
+            <div class="flow" id="flow">
+              <div class="dhead" id="doc-head"></div>
+              <div class="dtext" id="doc"></div>
+            </div>
+            <aside class="side" id="panel" aria-label="Decision and details">
+              <div class="panel" id="actions" hidden>
+                <div class="acts" id="acts"></div>
+                <div class="comment" id="comment-box">
+                  <textarea id="comment" rows="2" aria-label="Note to agent"></textarea>
+                  <span class="st" id="comment-st"></span>
+                </div>
+                <p class="keys" id="keys"></p>
+              </div>
+              <div id="side"></div>
+            </aside>
+          </div>
+        </div>
+      </article>
+    </div>
+    <dialog class="new" id="new" aria-labelledby="new-head">
+      <form id="new-form">
+        <h2 id="new-head">New finding</h2>
+        <p class="hint">Start with a title, then describe the symptoms. The agent can investigate after handoff.</p>
+        <textarea
+          id="new-text"
+          rows="7"
+          required
+          aria-label="What is wrong?"
+          placeholder="Briefly describe the problem&#10;&#10;Steps, symptoms, version, and links"
+        ></textarea>
+        <input
+          id="new-repo"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          aria-label="Repository, URL, or project name"
+          placeholder="owner/repo, URL (GitHub/GitLab/…), or project name"
+        />
+        <p class="err" id="new-err" role="alert" hidden></p>
+        <div class="end">
+          <button class="btn" id="new-cancel" type="button">Cancel</button>
+          <button class="btn go" id="new-save" type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast closed" id="toast" role="status" inert>
+      <span id="toast-text"></span><button id="toast-undo" type="button">Undo</button>
+    </div>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>
