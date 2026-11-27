@@ -5,22 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REPORT TITLE</title>
 <style>
-/* Near-black and neutral greys as in T3 Code, hairlines, one muted accent. Text reads in a soft grey; only headings, figures
-   and what is chosen are bright. */
 :root {
-  color-scheme: dark;
-  --bg: #0a0a0a; --surface: #0f0f0f; --hover: #141414; --raise: #1c1c1c;
-  --sidebar: #030303; /* the top bar, darker than the page as T3 Code's sidebar */
-  --fg: #f0f0f0; /* headings, figures and what is chosen */
-  --text: #c6c6c6; /* everything read */
-  --fg-2: #a3a3a3; --fg-3: #737373;
-  --line: #1f1f1f; --line-2: #2e2e2e;
-  --accent: #c5ac98; --good: #6fbf8b; --bad: #e07a63;
-  /* Series colours, from slopalytics.com: 1 is the accent, 2 and 5 are neutrals for the rest, 3, 4, 6–9 tell series apart. */
-  --c1: #df9477; --c2: #f1f3f5; --c3: #56ca80;
-  --c4: #9b94ee; --c5: #a4adb9; --c6: #5ea4ff;
-  --c7: #ee86c4; --c8: #ecd36e; --c9: #52cdd2;
+  color-scheme: light dark;
+  --bg: light-dark(#fafafa, #0a0a0a); --surface: light-dark(#ffffff, #0f0f0f);
+  --hover: light-dark(#f3f3f3, #141414); --raise: light-dark(#ececec, #1c1c1c);
+  --sidebar: light-dark(#f5f5f5, #030303);
+  --fg: light-dark(#111111, #f0f0f0); --text: light-dark(#2e2e2e, #c6c6c6);
+  --fg-2: light-dark(#525252, #a3a3a3); --fg-3: #737373;
+  --line: light-dark(#e4e4e4, #1f1f1f); --line-2: light-dark(#d0d0d0, #2e2e2e);
+  --accent: light-dark(#262626, #d4d4d4);
+  --good: light-dark(#21683b, #6fbf8b); --bad: light-dark(#a23427, #e07a63);
+  --c1: light-dark(#994526, #df9477); --c2: light-dark(#272727, #f1f3f5);
+  --c3: light-dark(#216b41, #56ca80); --c4: light-dark(#6244a4, #9b94ee);
+  --c5: light-dark(#576273, #a4adb9); --c6: light-dark(#18599a, #5ea4ff);
+  --c7: light-dark(#953b78, #ee86c4); --c8: light-dark(#785c08, #ecd36e);
+  --c9: light-dark(#11696c, #52cdd2);
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 header { position: sticky; top: 0; z-index: 3; display: flex; align-items: stretch; gap: 28px; height: 60px; padding: 0 28px; background: var(--sidebar); border-bottom: 1px solid var(--line); }
@@ -29,6 +31,9 @@ header nav { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; 
 header nav a { display: flex; align-items: center; color: var(--fg-3); font-size: 13.5px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 header nav a:hover, header nav a.on { color: var(--fg); }
 header nav a.on { border-bottom-color: var(--accent); }
+#theme-toggle { flex: none; align-self: center; margin-inline-start: auto; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--fg-2); cursor: pointer; }
+#theme-toggle:hover { background: var(--hover); color: var(--fg); }
+#theme-toggle::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 /* One question per screen: a section fills the viewport under the header and the scroll settles on its top, so the reader
    stays inside one section at a time. Narrow or short windows scroll freely. */
 html { scroll-snap-type: y proximity; scroll-padding-top: 60px; }
@@ -84,7 +89,7 @@ figcaption { color: var(--fg-3); font-size: 12.5px; margin-top: 10px; max-width:
 .chart svg.focused .layer:not(.on) .ln { stroke-opacity: 0.15; }
 .chart svg.focused :is(.bar, .row):not(.on):not(.sel) { opacity: 0.45; }
 .chart :is(.bar, .row):is(.on, .sel) .band { fill: var(--hover); }
-.chart .bar-h { fill: var(--line-2); } .chart .bar-h.focus { fill: var(--c1); }
+.chart .bar-h { fill: var(--fg-3); } .chart .bar-h.focus { fill: var(--c1); }
 .chart .cross { pointer-events: none; }
 .chart .cross line { stroke: var(--fg-3); stroke-dasharray: 4 4; }
 .chart .cross .v { stroke-dasharray: 3 4; }
@@ -153,6 +158,7 @@ footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1p
 <header>
   <span class="brand">REPORT TITLE</span>
   <nav></nav>
+  <button id="theme-toggle" type="button"></button>
 </header>
 <main>
 
@@ -336,12 +342,28 @@ footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1p
 // lead:  {"x": {"values": [ISO dates or numbers], "format"?}, "format", "note"?, "even"?: "Even", "a": {"name", "color", "values"}, "b": {"name", "color", "values"}} — the lead is a − b; with "pct" it is in percentage points
 const LOCALE = document.documentElement.lang || "en";
 const STRINGS = {
-  en: { hintPoint: "Hover a point for its values; click one to compare the others with it.", hintBar: "Hover a bar for its values; click one to compare the others with it.",
+  en: { darkMode: "Dark mode", lightAction: "Switch to light mode", darkAction: "Switch to dark mode",
+        hintPoint: "Hover a point for its values; click one to compare the others with it.", hintBar: "Hover a bar for its values; click one to compare the others with it.",
         hintRow: "Hover a row for its values; click one to compare the others with it.", ref: "Reference", highlight: "Highlight", clear: "Clear the reference", ofRef: "of the reference",
         leads: "leads", even: "Even", toward: "toward", since: "since", value: "Value", share: "Share", pp: "pp",
         dur: (m, s) => (m ? `${m}m ${s}s` : `${s}s`) },
 };
 const UI = STRINGS[LOCALE.slice(0, 2).toLowerCase()] || STRINGS.en;
+const toggle = document.getElementById("theme-toggle");
+const preference = matchMedia("(prefers-color-scheme: dark)");
+function syncToggle() {
+  const dark = (document.documentElement.dataset.theme ?? (preference.matches ? "dark" : "light")) === "dark";
+  toggle.setAttribute("aria-pressed", String(dark));
+  toggle.title = dark ? UI.lightAction : UI.darkAction;
+}
+toggle.setAttribute("aria-label", UI.darkMode);
+syncToggle();
+preference.addEventListener("change", syncToggle);
+toggle.addEventListener("click", () => {
+  document.documentElement.dataset.theme = toggle.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+  syncToggle();
+});
+
 const num = (v, digits) => v.toLocaleString(LOCALE, digits === undefined ? { maximumFractionDigits: 2 } : { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const fmt = {
   pct: (v) => (v * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + "%",
