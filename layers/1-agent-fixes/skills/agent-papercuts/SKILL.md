@@ -1,6 +1,7 @@
 ---
 name: agent-papercuts
-description: Capture one sanitized observation and continue after the agent encounters a non-blocking, reusable tool, command, setup, documentation, cache, error, or workflow obstruction during another task. Review, mine, resolve, or dismiss observations only when the user explicitly asks. Do not capture the task's actual bug, expected validation failures, accomplishments, deliberate constraints, or one-off external outages without reusable local insight.
+description: Record a specified papercut, mine a requested session, or review stored observations.
+disable-model-invocation: true
 ---
 
 # Agent Papercuts
@@ -9,7 +10,7 @@ Record concrete agent friction as evidence for later improvement. Keep policy he
 
 ## Capture mode
 
-Use this mode proactively when qualifying friction occurs during another task.
+Capture an event when the user names it or asks to mine a session.
 
 1. Confirm the event is small, concrete, reusable, and outside the task's actual bug.
 2. Write one short phrase or sentence per field. Paraphrase; do not copy raw output, logs, source text, credentials, personal data, absolute paths, or unsupported guesses.

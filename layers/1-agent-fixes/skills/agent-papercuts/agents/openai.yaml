@@ -4,4 +4,4 @@ interface:
   default_prompt: "Use $agent-papercuts to review open friction for the current repository and propose one verified disposition at a time."
 
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false
