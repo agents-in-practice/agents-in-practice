@@ -7,7 +7,7 @@ a list selects files by a pattern and can take other sessions' files, so it is
 refused wherever it points; similar files are moved into one folder first, and
 that folder is deleted by name.
 
-Recursive rm is allowed only inside /tmp (or the Windows temp directory in Git Bash), where an
+Recursive rm is allowed only inside /tmp or /dev/shm on POSIX (or the Windows temp directory in Git Bash), where an
 agent keeps its own scratch files and `gio trash` cannot reach; anything under
 /home goes to the trash instead, and elsewhere the user decides. A path counts only when
 the line proves where it is: a literal; a relative path from the session's
@@ -26,7 +26,7 @@ created by its literal path, a whole tree included; a wildcard, -Include,
 holding a directory listing selects files by a pattern and is refused.
 
 Force-push, `rsync --delete`, mkfs, and dd onto a device are left to the user;
-so are `git reset --hard` and `git clean -f`, except in a repository under /tmp,
+so are `git reset --hard` and `git clean -f`, except in a repository inside a scratch directory,
 an agent's own copy. The command is parsed with shfmt, so quoted text and
 heredoc bodies are not mistaken for commands.
 """
@@ -43,7 +43,7 @@ import shell_calls
 # Stands for an expansion whose value the line does not prove.
 UNKNOWN = shell_calls.EXPANSION
 RM_REASON = (
-    "Recursive deletion is allowed only on paths inside the system temp directory (also /tmp on POSIX) that the line proves: a literal, "
+    "Recursive deletion is allowed only on paths inside /tmp or /dev/shm on POSIX (the system temp directory on Windows) that the line proves: a literal, "
     "a relative path after a statement starting with `cd /absolute/dir`, or a variable set once, before its use, "
     "to a literal path or `$(mktemp -d)`, or by `for` over literal words. Move the path to the "
     "OS trash or Recycle Bin (on Linux, `gio trash <path>`); anything else, ask the user."
@@ -187,14 +187,15 @@ def succeeds(stmt: dict) -> bool:
     return not any(n.get("Type") in ("CmdSubst", "ProcSubst", "ArithmExp") for n in walk(cmd.get("Assigns", [])))
 
 
-def scratch_root() -> str | None:
+def scratch_roots() -> tuple[str, ...]:
     if os.name != "nt":
-        return "/tmp"
+        return ("/tmp", "/dev/shm")
     for key in ("TMP", "TEMP", "TMPDIR", "LOCALAPPDATA", "SystemRoot"):
         value = os.environ.get(key)
         if value and os.path.isabs(value):
-            return os.path.normpath(os.path.join(value, "Temp") if key in ("LOCALAPPDATA", "SystemRoot") else value)
-    return None
+            root = os.path.join(value, "Temp") if key in ("LOCALAPPDATA", "SystemRoot") else value
+            return (os.path.normpath(root),)
+    return ()
 
 
 def resolve(base: str | None, path: str) -> str | None:
@@ -202,10 +203,10 @@ def resolve(base: str | None, path: str) -> str | None:
     if os.name == "nt" and re.match(r"^/[A-Za-z]/", path):
         path = path[1] + ":" + path[2:]
     elif os.name == "nt" and (path == "/tmp" or path.startswith(("/tmp/", "/tmp" + os.sep))):
-        root = scratch_root()
-        if root is None:
+        roots = scratch_roots()
+        if not roots:
             return None
-        path = root + path[4:]
+        path = roots[0] + path[4:]
     path = os.path.expanduser(path)
     # ~+, ~-, ~unknown-user, and zsh's =command expand to places the text does not show.
     if path.startswith(("~", "=")):
@@ -408,6 +409,8 @@ class Line:
             return None
         # A template without -p, --tmpdir, or -t is taken relative to the current directory.
         path = os.path.join(directory, template or "tmp.XXXXXXXXXX") if directory else template
+        if re.search(r"[*?\[]", path):
+            return None
         return resolve(None, path)
 
     def paths(self, text: str) -> list[str | None]:
@@ -418,20 +421,19 @@ def is_scratch_path(path: str | None) -> bool:
     if path is None or UNKNOWN in path:
         return False
     path = os.path.normcase(path)
-    directory = scratch_root()
-    if directory is None:
+    roots = [(os.path.normcase(d), os.path.normcase(os.path.realpath(d))) for d in scratch_roots()]
+    root_paths = {p for pair in roots for p in pair}
+    if path in root_paths:
         return False
-    root = os.path.normcase(os.path.realpath(directory))
-    for logical in (os.path.normcase(directory), root):
-        if path == logical:
-            return False
-        prefix = logical + os.sep
-        if path.startswith(prefix):
-            return stays_inside(logical, root, path[len(prefix):])
+    for directory, root in roots:
+        for logical in (directory, root):
+            prefix = logical + os.sep
+            if path.startswith(prefix):
+                return stays_inside(logical, root, path[len(prefix):], root_paths)
     return False
 
 
-def stays_inside(logical: str, root: str, relative: str) -> bool:
+def stays_inside(logical: str, root: str, relative: str, forbidden: set[str] | None = None) -> bool:
     physical = root
     # Preserve each .. until both logical and physical traversal have been checked.
     for part in relative.split(os.sep):
@@ -452,7 +454,7 @@ def stays_inside(logical: str, root: str, relative: str) -> bool:
                 physical = os.path.normcase(os.path.realpath(physical))
         if physical != root and not physical.startswith(root.rstrip(os.sep) + os.sep):
             return False
-    return physical != root
+    return physical != root and physical not in (forbidden or ())
 
 
 def rm_reason(args: list[str], line: Line) -> str | None:
@@ -468,6 +470,46 @@ def rm_reason(args: list[str], line: Line) -> str | None:
         else:
             operands.append(arg)
     return RM_REASON if recursive and not all(is_scratch_path(path) for arg in operands for path in line.paths(arg)) else None
+
+
+def is_pinned_dry_run_push(args: list[str]) -> bool:
+    operands = []
+    dry_runs = 0
+    no_verify = False
+    lease_ref = None
+    words = iter(args)
+    for word in words:
+        if word == "--":
+            operands.extend(words)
+            break
+        if word == "--dry-run":
+            dry_runs += 1
+        elif word == "--no-verify":
+            no_verify = True
+        elif word in ("--force-if-includes", "--quiet", "--verbose", "--porcelain"):
+            continue
+        elif re.fullmatch(r"-[nqv]+", word):
+            dry_runs += word.count("n")
+        elif word.startswith("--force-with-lease="):
+            lease = re.fullmatch(r"--force-with-lease=(refs/heads/[^:]+):(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", word)
+            if lease_ref is not None or not lease:
+                return False
+            lease_ref = lease[1]
+            if (re.search(r"[\s\x00-\x1f\x7f~^?*\[\\]|\.\.|@\{|\.$", lease_ref)
+                    or any(not part or part.startswith(".") or part.endswith(".lock") for part in lease_ref.split("/"))):
+                return False
+        elif word.startswith("-"):
+            return False
+        else:
+            operands.append(word)
+
+    if dry_runs != 1 or not no_verify or lease_ref is None or len(operands) != 2:
+        return False
+    remote, refspec = operands
+    src, _, dst = refspec.rpartition(":")
+    return bool(remote and not remote.startswith("-") and UNKNOWN not in remote
+                and src and not src.startswith(("+", "-")) and UNKNOWN not in src
+                and not re.search(r"[\s*]", src) and dst == lease_ref)
 
 
 def git_reason(args: list[str], line: Line) -> str | None:
@@ -488,9 +530,8 @@ def git_reason(args: list[str], line: Line) -> str | None:
     short = "".join(arg[1:] for arg in rest if re.fullmatch(r"-[A-Za-z]+", arg))
     if subcommand == "push" and (
         "f" in short
-        or any(arg in ("--force", "--mirror") or arg.startswith("--force-with-lease") for arg in rest)
-        or any(arg.startswith("+") for arg in rest)
-    ):
+        or any(arg in ("--force", "--mirror") or arg.startswith(("--force-with-lease", "+")) for arg in rest)
+    ) and not is_pinned_dry_run_push(rest):
         return GIT_REASONS["push"]
     if not ((subcommand == "reset" and "--hard" in rest) or
             (subcommand == "clean" and ("f" in short or "--force" in rest))):
@@ -559,7 +600,11 @@ def judge(args: list[str], line: Line) -> str | None:
         return DEVICE_REASON
     if name == "dd":
         targets = [t for arg in rest if arg.startswith("of=") for t in line.expansions(arg[3:])]
-        if any(UNKNOWN in t or (t.startswith("/dev/") and t not in DD_STREAMS) for t in targets):
+        if any(
+            UNKNOWN in t
+            or (t.startswith("/dev/") and t not in DD_STREAMS and not is_scratch_path(resolve(line.cwd, t)))
+            for t in targets
+        ):
             return DEVICE_REASON
     return None
 

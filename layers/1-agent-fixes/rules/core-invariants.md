@@ -18,12 +18,12 @@
 
 - Preserve required behavior, validation and decision-relevant detail. Read error output in full and compare expected with actual behavior.
 - After repeated failures, revisit the assumption common to the attempts. Retry when a change or experiment can give new evidence.
-- Obtain approval before deleting irreplaceable data, changing another project or the host, or disclosing private information; never force-push yourself (give the user the ready `--force-with-lease` command to run).
+- Obtain approval before deleting irreplaceable data, changing another project or the host, or disclosing private information; never force-push yourself (verify the exact `--force-with-lease=refs/heads/<branch>:<oid>` command with `--dry-run --no-verify` pinned to the reviewed remote OID, and give the user the same command without `--dry-run --no-verify`).
 
 ## Verification
 
 - Work backward from a usable result. State material assumptions, alternatives and how to test the assumption that decides the design. Identify writers and consistency boundaries in shared state.
-- Validate through the normal entry point. Trace structural changes across callers. Investigate the invariant behind a failing test or reference check and verify against evidence independent of that check whether the change or the expectation is wrong before narrowing the fix or rewriting the expectation; fix a check that rejects correct behavior, not the behavior (or handle it separately if out of scope).
+- Validate through the normal entry point. Trace structural changes across callers. Start from the nearest comparable test in the repository: reproduce each distinct failure through an existing seam using the project's fixtures, builders, or libraries, and add custom test setup only for behavior those cannot exercise; do not add test-only hooks, spies, counters (including `#[cfg(test)]` instrumentation or helpers), or test-only runtime fields/parameters to production code — verify behavior through observable outputs, resource/timing bounds, or existing seams. Investigate the invariant behind a failing test or reference check and verify against evidence independent of that check whether the change or the expectation is wrong before narrowing the fix or rewriting the expectation; fix a check that rejects correct behavior, not the behavior (or handle it separately if out of scope).
 - Check numbers, limitations and dependency claims against measurements, installed sources or official documentation. Give the file and symbol for a source contract. Distinguish unverified claims.
 - Measure request to finished result on the recipient's inputs. Check competing load. Verify proxies correlate on each input and report worst-case per-input regressions for every measured metric (time, memory), not just aggregate percentiles or maxima.
 

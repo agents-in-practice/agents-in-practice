@@ -332,6 +332,52 @@ class DenyDestructiveTest(unittest.TestCase):
             with self.subTest(command=command, cwd=cwd):
                 self.assertIsNone(run_hook(command, cwd))
 
+    def test_shm_scratch_paths(self):
+        self.assert_allowed([
+            ("rm -rf /dev/shm/proj-abc", PROJECT),
+            ('d=$(mktemp -d /dev/shm/proj-XXXXXX); rm -rf "$d"', PROJECT),
+            ('d=$(mktemp -d -p /dev/shm proj-XXXXXX); rm -rf "$d"', PROJECT),
+            ("git -C /dev/shm/proj-abc reset --hard", PROJECT),
+            ("git -C /dev/shm/proj-abc clean -fd", PROJECT),
+            ("dd if=/dev/zero of=/dev/shm/proj-blob bs=1M count=1", PROJECT),
+        ])
+        self.assert_denied([
+            ("rm -rf /dev/shm", PROJECT),
+            ("rm -rf /dev/shm/../etc", PROJECT),
+            ("rm -rf /dev/shm/*", PROJECT),
+            ('rm -rf "/dev/shm/$unknown"', PROJECT),
+            ("git -C /dev/shm reset --hard", PROJECT),
+            ("git -C /dev/shm/proj-abc --work-tree=/etc clean -fd", PROJECT),
+            ('d=$(mktemp -d /dev/shm/*/proj-XXXXXX); git -C "$d" reset --hard', PROJECT),
+            ("dd if=/dev/zero of=/dev/shm bs=1M count=1", PROJECT),
+            ("dd if=/dev/zero of=/dev/shm/../sdb bs=1M count=1", PROJECT),
+        ])
+
+    @unittest.skipUnless(os.path.isdir("/dev/shm"), "requires a /dev/shm directory")
+    def test_shm_symlink_leading_into_other_scratch_root(self):
+        with tempfile.TemporaryDirectory(dir="/dev/shm") as tmp:
+            link = pathlib.Path(tmp, "linked")
+            link.symlink_to("/tmp")
+            self.assert_denied([
+                (f"rm -rf {link}/unused", PROJECT),
+                (f"git -C {link}/unused clean -fd", PROJECT),
+                (f"dd if=/dev/zero of={link}/blob bs=1M count=1", PROJECT),
+            ])
+
+    def test_nested_scratch_root_is_protected(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("deny_destructive_mod", HOOK)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with mock.patch.object(mod, "scratch_roots", return_value=("/tmp", "/tmp/shm")):
+            self.assertFalse(mod.is_scratch_path("/tmp/shm"))
+            self.assertFalse(mod.is_scratch_path("/tmp/shm/"))
+            self.assertFalse(mod.is_scratch_path("/tmp/shm/."))
+            self.assertFalse(mod.is_scratch_path("/tmp/shm/sub/.."))
+            self.assertTrue(mod.is_scratch_path("/tmp/shm/child"))
+
     def test_scratch_symlink_leading_outside_tmp(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
             link = pathlib.Path(tmp, "linked")
@@ -395,6 +441,65 @@ class DenyDestructiveTest(unittest.TestCase):
 
     def test_denies_force_push_and_discarding_work(self):
         self.assert_denied(GIT_DENIED)
+
+    oid = "abcd1234" * 5
+    lease = f"--force-with-lease=refs/heads/foo:{oid}"
+    preview = f"git push --dry-run --no-verify {lease} origin HEAD:refs/heads/foo"
+
+    def test_allows_pinned_push_previews(self):
+        self.assert_allowed([(self.preview, PROJECT)])
+        for before, after in [
+            (self.oid, "ABCD1234" * 8), ("git push", "git -C /path push"),
+            ("--dry-run", "-n"), ("--dry-run", "-vn"), ("--dry-run", "-qn"),
+            ("--dry-run", "--force-if-includes --dry-run -q -v"),
+            ("--dry-run", "--dry-run --quiet --verbose --porcelain"),
+            ("HEAD:", "HEAD~1:"), ("HEAD:", "main:"), ("HEAD:", "refs/heads/feat:"),
+            ("origin", "-- origin"), ("origin", "team+fork"),
+            ("origin", "'ssh://git@[::1]/team/repo.git'"), ("origin", "'/path with spaces'"),
+        ]:
+            self.assert_allowed([(self.preview.replace(before, after), PROJECT)])
+
+    def test_denies_unpinned_or_ambiguous_push_previews(self):
+        for before, after in [
+            ("--no-verify", ""), ("--dry-run", ""), ("--dry-run --no-verify", ""),
+            (self.oid, "g" + self.oid[1:]), (self.oid, self.oid[:7]), (self.oid, ""),
+            (self.lease, self.lease + " " + self.lease), (self.lease, "--force-with-lease"),
+            (self.lease, "--force-with-lease=refs/heads/foo"),
+            ("HEAD:refs/heads/foo", "foo"), ("HEAD:refs/heads/foo", "HEAD:foo"),
+            ("HEAD:refs/heads/foo", "HEAD:refs/heads/bar"),
+            ("origin HEAD:refs/heads/foo", "origin"), ("origin", "origin extra"),
+            ("origin", "''"), ("origin", "-- -remote"), ("HEAD:", ":"),
+            ("HEAD:", "+HEAD:"), ("HEAD:", "-- -HEAD:"), ("HEAD:", "'*':"),
+            ("HEAD:", "'has space':"), ("--dry-run", "-nf"),
+            (self.oid, "$oid"), (self.oid, "$(get_oid)"),
+            ("origin", "$remote"), ("origin", "$(get_remote)"), ("origin", "ssh://git@[::1]/team/repo.git"),
+            ("HEAD:", "$src:"), ("HEAD:", "$(get_src):"),
+        ]:
+            self.assert_denied([(self.preview.replace(before, after), PROJECT)])
+        for length in (39, 41, 63, 65):
+            self.assert_denied([(self.preview.replace(self.oid, "a" * length), PROJECT)])
+        for option in [
+            "--no-dry-run", "--no-dry", "--force", "--mirror", "--delete", "--all",
+            "--prune", "-d", "-n", "--future", "-o", "--push-option", "--receive-pack", "--repo", "--",
+        ]:
+            self.assert_denied([(self.preview.replace("--dry-run", option + " --dry-run"), PROJECT)])
+        for ref in [
+            "refs/tags/v1", "foo", "refs/heads/", "refs/heads/foo..bar", "refs/heads/foo//bar",
+            "refs/heads/foo@{bar", "refs/heads/foo.", "refs/heads/foo/", "refs/heads/.foo",
+            "refs/heads/foo.lock", "refs/heads/foo*bar", "refs/heads/foo$branch",
+            "'refs/heads/foo bar'", "'refs/heads/foo\x7fbar'",
+        ]:
+            self.assert_denied([(self.preview.replace("refs/heads/foo", ref), PROJECT)])
+
+    def test_live_force_flags_after_option_values(self):
+        for option in ("-o", "--push-option", "--receive-pack", "--repo"):
+            self.assert_denied([(f"git push $args {option} --force origin main", PROJECT)])
+
+    def test_allows_ordinary_dry_run_pushes(self):
+        self.assert_allowed([(f"git push --dry-run {args}", PROJECT) for args in (
+            "--all origin", "--prune origin main", "--delete origin old",
+            "--force-if-includes origin HEAD:refs/heads/main", "origin :foo",
+        )])
 
     def test_allows_safe_git(self):
         self.assert_allowed(GIT_ALLOWED)

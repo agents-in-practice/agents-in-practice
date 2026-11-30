@@ -26,7 +26,7 @@ What users catch on a finished page is rarely a missing feature. It is something
 - A fade means "there is more here", so it belongs only on an edge of a scrolling area with content beyond it: the top once scrolled, the bottom while more remains, none when the area does not scroll. Where no scrollbar shows (a dialog, a phone), the fade carries a short label such as "more below ↓". The area's main action is pinned outside it.
 - Text cut short ends on a whole line with an ellipsis, not a fade, and only text that cannot fit at its maximum length is cut. No edge slices through digits or letters, and an area built for one line stays one line at the longest value. No window or container edge halves a block without a sign that more follows.
 - Shadows, glows, and blur reach zero before the edge that clips them; under `drop-shadow`, a faint haze in an image turns into a visible box.
-- Text over a bright or moving background gets a solid backing or scrim, not a blend-mode inversion. Decoration fades near text and under overlaid navigation, but never clips what the user's own action produced.
+- Text and controls over bright or moving backgrounds get a solid backing, scrim, or contrasting outline, not a blend-mode inversion. Decoration fades near text and under overlaid navigation, but never clips what the user's own action produced.
 
 ## Layout
 
