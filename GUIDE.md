@@ -5,7 +5,7 @@ A second program written in prose goes stale beside the executable one. An agent
 ## Reworking a project
 
 1. Start with something that went wrong. Trace it to the decision or operation that allowed it. If invalid state can be excluded by a type, schema, constraint or single writer, fix it there.
-2. When a state must remain representable, check behavior at the boundary. Use a test for a contract and a hook for a harness action you can identify reliably. Remove the prose that merely repeats the enforcement.
+2. When a state must remain representable, check behavior at the boundary. Use a test for a contract and a hook for a harness action you can identify reliably. Remove the prose that merely repeats the enforcement. When the model changes, replay past incidents with and without the rule to see whether it can be removed or needs narrowing because the new model applies it too broadly.
 3. Keep the project's purpose, users, compatibility commitments, vocabulary and a small map in its `AGENTS.md`. Link area-specific decisions beside the affected module. Look up versions, scripts and file inventories when needed. Keep cross-project rules about ownership, verification and reporting in global instructions.
 4. Move specialized, reusable procedures behind a skill description that names the triggering task. Inspect the installed API and verify the recipe in a representative project. Attach a script or template when it does the repeated work.
 
