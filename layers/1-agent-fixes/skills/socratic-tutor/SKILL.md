@@ -17,7 +17,7 @@ Adapted from Jane Street's `socratic-tutor` (MIT) into a visual-first maieutic l
 ## Session start — visual skeleton first
 
 1. Split the topic into **3–6 concrete subskills** (for broad topics, show a 2-level map and pick one branch first).
-2. Render a compact **1-screen dark blueprint** via `concept-diagram` (Inline T3 mode: `#141414` grid on `html`, plain everyday words before the bottom code anchor, pure-CSS zero-JS interactivity, zero card slop) showing `input → core mechanism → output` with **ONE deliberate `[ ? ]` gap or hidden bottleneck**, plus a compact `0–5` mastery strip for the subskills (never use broken ASCII `#` progress bars).
+2. Render a compact **1-screen dark blueprint** via `visual-blueprint` (Dark Blueprint mode: `#141414` grid on `html`, plain everyday words before the bottom code anchor, pure-CSS zero-JS interactivity, zero card slop) showing `input → core mechanism → output` with **ONE deliberate `[ ? ]` gap or hidden bottleneck**, plus a compact `0–5` mastery strip for the subskills (never use broken ASCII `#` progress bars).
 3. Run **2–4 quick diagnostic questions** (one at a time, spanning the actual subskills rather than guessing half the map) to place starting levels, then propose the first focus (user may override).
 
 ## Teaching loop (repeat per subskill)

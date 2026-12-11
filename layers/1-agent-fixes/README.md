@@ -22,11 +22,10 @@ Keep the behavior when the failure can occur in your setup. Adapt implementation
 | [hooks/project-doc-budget.py](hooks/project-doc-budget.py) | The harness truncates the instructions before the reviewer sees them. | [Enforcement](../../why/hooks-vs-instructions.md) |
 | [skills/agent-papercuts](skills/agent-papercuts/SKILL.md) | Recurring tool friction disappears into transcripts. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/bun-runtime](skills/bun-runtime/SKILL.md) | A hand-written parser or worker harness duplicates a runtime primitive. | [Selection](../../why/skill-and-rule-evals.md) |
-| [skills/concept-diagram](skills/concept-diagram/SKILL.md) | A drawing names components without showing how they interact. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/fallow-baselines](skills/fallow-baselines/SKILL.md) | Aggregate counts allow new defects to replace resolved ones. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/field-notes](skills/field-notes/SKILL.md) | A transferable finding loses its conditions, measurements or provenance. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/github-attachments](skills/github-attachments/SKILL.md) | Retrying a partial upload creates a duplicate PR or issue. | [Selection](../../why/skill-and-rule-evals.md) |
-| [skills/html-report](skills/html-report/SKILL.md) | A benchmark headline loses its units, coverage or source data. | [Selection](../../why/skill-and-rule-evals.md) |
+| [skills/visual-blueprint](skills/visual-blueprint/SKILL.md) | A plan names parts without showing how they interact, or a benchmark headline loses the measurements and evidence behind it. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/interface-polish](skills/interface-polish/SKILL.md) | Layout jumps appear only when real data or tab transitions are exercised. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/rethink](skills/rethink/SKILL.md) | Incremental patches keep piling onto a bloated or slow design whose original assumption no longer holds. | [Selection](../../why/skill-and-rule-evals.md) |
 | [skills/socratic-tutor](skills/socratic-tutor/SKILL.md) | A learner can follow an explanation but struggles to predict the next step or draw the mechanism from memory. | [Selection](../../why/skill-and-rule-evals.md) |

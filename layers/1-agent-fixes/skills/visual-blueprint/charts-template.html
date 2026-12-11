@@ -1,65 +1,68 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REPORT TITLE</title>
 <style>
-:root {
-  color-scheme: light dark;
-  --bg: light-dark(#fafafa, #0a0a0a); --surface: light-dark(#ffffff, #0f0f0f);
-  --hover: light-dark(#f3f3f3, #141414); --raise: light-dark(#ececec, #1c1c1c);
-  --sidebar: light-dark(#f5f5f5, #030303);
-  --fg: light-dark(#111111, #f0f0f0); --text: light-dark(#2e2e2e, #c6c6c6);
-  --fg-2: light-dark(#525252, #a3a3a3); --fg-3: #737373;
-  --line: light-dark(#e4e4e4, #1f1f1f); --line-2: light-dark(#d0d0d0, #2e2e2e);
-  --accent: light-dark(#262626, #d4d4d4);
-  --good: light-dark(#21683b, #6fbf8b); --bad: light-dark(#a23427, #e07a63);
-  --c1: light-dark(#994526, #df9477); --c2: light-dark(#272727, #f1f3f5);
-  --c3: light-dark(#216b41, #56ca80); --c4: light-dark(#6244a4, #9b94ee);
-  --c5: light-dark(#576273, #a4adb9); --c6: light-dark(#18599a, #5ea4ff);
-  --c7: light-dark(#953b78, #ee86c4); --c8: light-dark(#785c08, #ecd36e);
-  --c9: light-dark(#11696c, #52cdd2);
+html:root {
+  color-scheme: dark;
+  --bg: #141414; --surface: #191919; --hover: #242424; --raise: #30302b;
+  --fg: #ecece8; --fg-2: #9a9a94; --fg-3: var(--fg-2);
+  --line: rgba(255,255,255,0.12); --line-2: rgba(255,255,255,0.22);
+  --paper-grid: rgba(255,255,255,0.035);
+  --accent: #f2df3a; --info: #5b9bff; --good: #4ade80; --warn: #f59e0b; --bad: #ef6452;
+  --c1: var(--accent); --c2: var(--fg); --c3: var(--good); --c4: #b7a4ec;
+  --c5: var(--fg-2); --c6: var(--info); --c7: #e19ac1; --c8: var(--warn); --c9: #66c9ca;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--paper-grid) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--paper-grid) 1px, transparent 1px);
+  background-size: 26px 26px;
+  scroll-padding-top: 60px;
 }
-:root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f8f8f4; --surface: #f0f0eb; --hover: #e9e9e3; --raise: #dfdfd6;
+  --fg: #20201c; --fg-2: #5b5b54;
+  --line: rgba(0,0,0,0.12); --line-2: rgba(0,0,0,0.22); --paper-grid: rgba(0,0,0,0.045);
+  --accent: #786300; --info: #2257a0; --good: #24703c; --warn: #945700; --bad: #ae4233;
+  --c4: #6a4a99; --c7: #944472; --c9: #286d70;
+}
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
-header { position: sticky; top: 0; z-index: 3; display: flex; align-items: stretch; gap: 28px; height: 60px; padding: 0 28px; background: var(--sidebar); border-bottom: 1px solid var(--line); }
-header .brand { align-self: center; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+body { margin: 0; color: var(--fg); font: 15px/1.55 "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+header { position: sticky; top: 0; z-index: 3; display: flex; align-items: stretch; gap: 28px; height: 60px; padding: 0 28px; background: var(--bg); border-bottom: 1px solid var(--line); }
+header .brand { flex-shrink: 0; max-width: 36%; align-self: center; color: var(--fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
 header nav { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; border-left: 1px solid var(--line); padding-left: 24px; }
 header nav a { display: flex; align-items: center; color: var(--fg-3); font-size: 13.5px; text-decoration: none; white-space: nowrap; border-bottom: 2px solid transparent; }
 header nav a:hover, header nav a.on { color: var(--fg); }
 header nav a.on { border-bottom-color: var(--accent); }
-#theme-toggle { flex: none; align-self: center; margin-inline-start: auto; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: transparent; color: var(--fg-2); cursor: pointer; }
+#theme-toggle { flex: none; align-self: center; margin-inline-start: auto; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: 2px; background: transparent; color: var(--fg-2); cursor: pointer; }
 #theme-toggle:hover { background: var(--hover); color: var(--fg); }
 #theme-toggle::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
-/* One question per screen: a section fills the viewport under the header and the scroll settles on its top, so the reader
-   stays inside one section at a time. Narrow or short windows scroll freely. */
-html { scroll-snap-type: y proximity; scroll-padding-top: 60px; }
 main { max-width: 1080px; margin: 0 auto; padding: 32px 28px 64px; }
 h1 { color: var(--fg); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 4px; }
 h2 { color: var(--fg); font-size: 17px; font-weight: 550; margin: 0 0 4px; }
 .meta { color: var(--fg-3); font-size: 13px; }
 a { color: var(--accent); }
-/* Bold marks a phrase in the text's own grey; at full weight it would glare like a heading. */
 strong, b { font-weight: 600; }
-section { padding: 32px 0; border-top: 1px solid var(--line); scroll-snap-align: start; min-height: calc(100dvh - 60px); }
+section { padding: 32px 0; border-top: 1px solid var(--line); }
 section:first-of-type { border-top: 0; padding-top: 12px; }
 section > figure:last-child { margin-bottom: 0; }
-@media (max-width: 900px), (max-height: 640px) { html { scroll-snap-type: none; } section { min-height: 0; } }
 .summary p, .summary li { font-size: 16px; max-width: 72ch; }
 .summary .tiles-title { margin-top: 32px; }
-.summary .decision { border-left: 2px solid var(--accent); padding-left: 12px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 12px; }
-.tile { background: var(--surface); padding: 16px 18px; }
+.summary .decision strong { color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px 24px; margin-top: 12px; }
+.tile { padding: 12px 0; border-top: 1px solid var(--line-2); }
 .tile .label { color: var(--fg-2); font-size: 12.5px; }
 .tile .value { color: var(--fg); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; }
-.tile .delta { font-size: 13px; color: var(--fg-2); }
-.tile .delta.better { color: var(--good); } .tile .delta.worse { color: var(--bad); }
+.tile .delta { font-size: 13px; color: var(--delta, var(--fg-2)); }
+:is(.tile, .delta):is(.better, .good) { --delta: var(--good); }
+:is(.tile, .delta).info { --delta: var(--info); }
+:is(.tile, .delta).warn { --delta: var(--warn); }
+:is(.tile, .delta):is(.worse, .bad) { --delta: var(--bad); }
 .tile .note { color: var(--fg-3); font-size: 12px; margin-top: 4px; }
 figure { margin: 20px 0 48px; }
-figure > img, figure > video { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+figure > img, figure > video { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
 .answer { margin: 6px 0 0; font-size: 15px; max-width: 72ch; }
 figcaption { color: var(--fg-3); font-size: 12.5px; margin-top: 10px; max-width: 72ch; }
 .chart { position: relative; }
@@ -101,7 +104,7 @@ figcaption { color: var(--fg-3); font-size: 12.5px; margin-top: 10px; max-width:
 .tip-chip { display: none; align-items: center; gap: 8px; }
 .tip-ref.has-ref .tip-chip { display: inline-flex; } .tip-ref.has-ref .tip-hint { display: none; }
 .tip-chip b { color: var(--fg); font-weight: 550; }
-.tip-chip button { width: 20px; height: 20px; padding: 0; background: none; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-2); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.tip-chip button { width: 20px; height: 20px; padding: 0; background: none; border: 1px solid var(--line-2); border-radius: 2px; color: var(--fg-2); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
 .tip-body { display: contents; }
 .tip-head { color: var(--fg); display: flex; flex-direction: column; gap: 1px; font-size: 13px; font-weight: 550; }
 .tip-sub { color: var(--fg-2); font-size: 11.5px; font-weight: 400; }
@@ -145,13 +148,16 @@ tbody tr:hover { background: var(--hover); }
 tbody tr[data-key] { cursor: pointer; outline: none; }
 tbody tr.sel { background: var(--raise); color: var(--fg); }
 .notes { color: var(--fg-2); font-size: 13px; max-width: 80ch; }
-details { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
+details { border-block: 1px solid var(--line); padding: 12px 0; margin-top: 12px; }
 details summary { cursor: pointer; color: var(--fg-2); font-size: 13.5px; }
 details[open] summary { margin-bottom: 8px; }
 code, pre { font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
-pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 2px; padding: 10px 12px; overflow-x: auto; }
 footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1px solid var(--line); }
 @media (max-width: 640px) { .lead-score strong { font-size: 26px; } header { gap: 16px; padding: 0 16px; } header nav { padding-left: 16px; } main { padding: 24px 16px 48px; } }
+.chart .bar rect[rx] { rx: 2px; }
+:focus-visible, .chart [tabindex]:focus-visible, tbody tr[data-key]:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -162,9 +168,7 @@ footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1p
 </header>
 <main>
 
-<!-- Sections: each <section id data-nav="SHORT NAME"> is one screen and one link in the header. The first holds the outcome
-     and the tiles; then one section per question, with one chart each, which the script sizes to fill the screen (an hbar keeps
-     the height its rows need); then tables, then Data & method. -->
+<!-- Each section with an id and data-nav adds a header link. Begin with the outcome, then one question per chart, tables and Data & method. -->
 <section id="summary" class="summary" data-nav="Summary">
   <h1>REPORT TITLE</h1>
   <p class="meta">Source: SOURCE · data as of DATE · n = N</p>
@@ -176,7 +180,7 @@ footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1p
     <div class="tile">
       <div class="label">LABEL</div>
       <div class="value">VALUE</div>
-      <!-- class "better" or "worse" by what the change means to the reader, not by its direction: a rise in cost is worse. -->
+      <!-- Choose the cause: better/good for a win, info for newly included work, warn for a trade-off, worse/bad for a regression. -->
       <div class="delta better">+DELTA vs BASELINE</div>
       <div class="note">DEFINITION OR COVERAGE</div>
     </div>
@@ -324,6 +328,7 @@ footer { color: var(--fg-3); font-size: 12px; padding: 16px 28px; border-top: 1p
 </section>
 
 </main>
+<!-- Replace DATE and SOURCE before saving -->
 <footer>Generated DATE · SOURCE</footer>
 <script>
 // Charts: <div class="chart" data-chart="KIND" data-data="ID"> inside a <figure>, with the JSON in <script type="application/json" id="ID">.

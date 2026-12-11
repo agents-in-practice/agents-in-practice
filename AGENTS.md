@@ -38,9 +38,9 @@ Inspect all four areas below. Every component must end up installed/adapted, exp
   - POSIX shell guards (`deny-destructive.py`, `deny-broad-process-match.py`) require `shfmt` and a POSIX shell (omit them on native Windows PowerShell/cmd without `shfmt`).
   - `keep-pr-watch.py` requires T3 Code's `unwatch_pull_request` tool and `gh`.
   - `project-doc-budget.py` applies to Codex and Antigravity, not Claude Code.
-- **Skills (`skills/`, 11 total):**
+- **Skills (`skills/`, 10 total):**
   - *Stack-specific:* `bun-runtime`, `typescript`, `interface-polish`, `fallow-baselines`.
-  - *Cross-stack workflow:* `field-notes`, `rethink`, `socratic-tutor`, `agent-papercuts`, `html-report`, `concept-diagram`, `github-attachments`.
+  - *Cross-stack workflow:* `field-notes`, `rethink`, `socratic-tutor`, `agent-papercuts`, `visual-blueprint`, `github-attachments`.
   Recommend stack skills matching the user's projects, and present the cross-stack skills explicitly so the user can pick which ones they want.
 
 ### Layer 2 — Machine and environment (`layers/2-machine/`)
@@ -66,7 +66,7 @@ Instead, run read-only checks (including hook unit tests in the repo) and reply 
 2. **Recommended plan by layer:** what you recommend installing or adapting automatically once confirmed, and what is optional.
 3. **One compact numbered list of unanswered choices:** only what a human must decide:
    - **Active subscriptions, harnesses, role split, and model budget:** confirm which detected providers the user actually has active subscriptions for (and whether they use T3 Code); briefly note why a cross-provider split is preferred, the recommended role order (Gemini 4 Neon coordinator + Codex executor first; Claude Code Opus coordinator + Codex executor second with Claude's cache/guarantee-creep caveats; single-provider fallback with the explicit warning that GPT-only requires much more precise human prompting/briefing, and optionally Fable as a heavy-quota `advisor` on Claude-only). If they use Codex, flag that `gpt-6.2-astra` (`high`) as everyday executor assumes a high-tier quota and offer the three tiers at `high` effort: (1) Astra executor + Astra `advisor` + Sol reviewer, (2) Sol `high` executor + Astra `high` `advisor` + Sol reviewer, or (3) all on Sol `high` (discouraged, and do not recommend dropping to `medium`).
-   - **Optional skills** from all 11, **Layer 2 opt-ins**, **`upstream-kit`**, and **Layer 3 personal preferences**.
+   - **Optional skills** from all 10, **Layer 2 opt-ins**, **`upstream-kit`**, and **Layer 3 personal preferences**.
 
 ## 4. Applying the agreed setup
 
