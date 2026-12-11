@@ -30,7 +30,7 @@ class McpGuardsTest(unittest.TestCase):
                 "conversationId": "c1",
                 "toolCall": {
                     "name": "mcp_t3-code_delegate_task",
-                    "args": {"task": "x", "target": {"providerInstanceId": "codex", "model": "gpt-6.2-astra"}},
+                    "args": {"task": "x", "target": {"providerInstanceId": "codex", "model": "gpt-6.3-astra"}},
                 },
             }
         )

@@ -28,10 +28,10 @@ class RequireDelegateTargetTest(unittest.TestCase):
             {"task": "fix bug", "target": {"providerInstanceId": "codex"}},
             {"task": "fix bug", "target": {"driverKind": "codex"}},
             {"task": "fix bug", "target": {"model": "   ", "providerInstanceId": "codex"}},
-            {"task": "fix bug", "target": {"model": "gpt-6.2-astra"}},
-            {"task": "fix bug", "target": {"model": "gpt-6.2-astra", "providerInstanceId": "   "}},
-            {"task": "fix bug", "target": {"model": "gpt-6.2-astra", "driverKind": ""}},
-            {"task": "fix bug", "target": "gpt-6.2-astra"},
+            {"task": "fix bug", "target": {"model": "gpt-6.3-astra"}},
+            {"task": "fix bug", "target": {"model": "gpt-6.3-astra", "providerInstanceId": "   "}},
+            {"task": "fix bug", "target": {"model": "gpt-6.3-astra", "driverKind": ""}},
+            {"task": "fix bug", "target": "gpt-6.3-astra"},
         ):
             with self.subTest(args=args):
                 reason = mod.refusal(agy_event("mcp_t3-code_delegate_task", args))
@@ -41,7 +41,7 @@ class RequireDelegateTargetTest(unittest.TestCase):
 
     def test_allows_explicit_model_and_provider_for_codex_or_neon(self):
         for target in (
-            {"providerInstanceId": "codex", "model": "gpt-6.2-astra", "options": {"reasoningEffort": "high"}},
+            {"providerInstanceId": "codex", "model": "gpt-6.3-astra", "options": {"reasoningEffort": "high"}},
             {"driverKind": "codex", "model": "gpt-6.2-sol"},
             {"providerInstanceId": "antigravity", "model": "gemini-4-neon"},
             {"driverKind": "antigravity", "model": "gemini-4-neon"},
@@ -60,7 +60,7 @@ class RequireDelegateTargetTest(unittest.TestCase):
         denied_model_only = mod.refusal(
             agy_event(
                 "call_mcp_tool",
-                {"ToolName": "delegate_task", "Arguments": '{"task":"x","target":{"model":"gpt-6.2-astra"}}'},
+                {"ToolName": "delegate_task", "Arguments": '{"task":"x","target":{"model":"gpt-6.3-astra"}}'},
             )
         )
         self.assertIsNotNone(denied_model_only)
@@ -69,7 +69,7 @@ class RequireDelegateTargetTest(unittest.TestCase):
                 "call_mcp_tool",
                 {
                     "ToolName": "delegate_task",
-                    "Arguments": '{"task":"x","target":{"driverKind":"codex","model":"gpt-6.2-astra"}}',
+                    "Arguments": '{"task":"x","target":{"driverKind":"codex","model":"gpt-6.3-astra"}}',
                 },
             )
         )

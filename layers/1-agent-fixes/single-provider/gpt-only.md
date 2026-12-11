@@ -1,4 +1,4 @@
-# Standalone Codex Role (GPT-6.2 Astra / Sol)
+# Standalone Codex Role (GPT-6.3 Astra / GPT-6.2 Sol)
 
 > **Fallback only — not recommended as a primary setup.** Same-family author and reviewer share blind spots; use this profile only with a single OpenAI/Codex subscription (see [single-provider/README.md](README.md)).
 
@@ -13,9 +13,9 @@
 - Establish who uses the result, realistic inputs and stored data, concurrent writers, and realistic failures from the user's words or project contract. If a missing bar changes cost or architecture, propose a bar with its cost and ask before building to it.
 - Do not substitute conventions (a 50 ms task budget, a coverage percentage, style-guide defaults) or self-invented guarantees (such as turning "no secrets in git" into "no copy on any exit path") for the user's bar.
 
-## Delegation and Model Notes (GPT-6.2)
+## Delegation and Model Notes (GPT-6.3 Astra / GPT-6.2 Sol)
 
-- Keep user conversation, decisions, integration, and final verification in the main session (`gpt-6.2-astra` or `gpt-6.2-sol`). Delegate genuinely independent, context-heavy slices to native Codex subagents with explicit ownership and the sourced bar; keep small or tightly coupled edits direct.
+- Keep user conversation, decisions, integration, and final verification in the main session (`gpt-6.3-astra` or `gpt-6.2-sol`). Delegate genuinely independent, context-heavy slices to native Codex subagents with explicit ownership and the sourced bar; keep small or tightly coupled edits direct.
 - GPT-6.2 models follow scope wording tightly: an under-specified brief can stop at the first passing check or flatten prompts into README prose, while an over-broad or unsourced requirement burns tokens polishing unused paths or non-target platforms. State the exact user outcome, sourced bar, target artifact shape and single-source boundaries (e.g. drop-in prompt with concrete anchor examples, which file owns shared text), where each touched component actually runs, files, and the check that proves completion. For prompts, rules, and docs, read every changed file in full before accepting it. For defects, give the symptom and ask for the root cause first; mark guesses about cause or location as claims to check.
 - When repeated attempts share an untested premise or evidence leaves competing designs plausible, run a fresh `advisor` (`codex exec -s read-only "Spawn the advisor agent..."` from a writable session that permits CLI network access to enforce a read-only local sandbox — restrict write-capable MCP servers separately if needed; use native `spawn_agent` with `agent_type="advisor"` and fresh context (`fork_context: false` on V1 / `fork_turns: "none"` on V2) only when the parent session is already read-only) with one bounded question, failed attempts, and the shared assumption. Verify its answer against the code before acting.
 

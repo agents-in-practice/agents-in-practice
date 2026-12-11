@@ -15,7 +15,7 @@ TOOL = "delegate_task"
 MISSING_TARGET = (
     'delegate_task requires an explicit `target.model` and a provider selector '
     '(`target.providerInstanceId` or `target.driverKind`; for example, '
-    '`target={"providerInstanceId": "codex", "model": "gpt-6.2-astra", "options": {"reasoningEffort": "high"}}`). '
+    '`target={"providerInstanceId": "codex", "model": "gpt-6.3-astra", "options": {"reasoningEffort": "high"}}`). '
     "Omitting `target` or its provider selector silently inherits the parent provider/model; pass both explicitly "
     "(or use `invoke_subagent` for a native subagent)."
 )

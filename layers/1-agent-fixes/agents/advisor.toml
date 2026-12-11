@@ -6,7 +6,7 @@ Do not use for implementing changes, reviewing a diff, or open-ended research.
 When launching, give the question, the goal, constraints, what was tried and why it failed, and the files to read.
 """
 
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """
