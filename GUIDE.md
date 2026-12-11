@@ -11,7 +11,7 @@ A second program written in prose goes stale beside the executable one. An agent
 
 ## Who makes which decision?
 
-The **Gemini coordinator** owns the user's goal, the acceptance criteria and the delivery decision. It sends a bounded brief to the **Codex executor** (example default: GPT-6.3 Astra, high effort), which can edit, run checks and report any gaps. This lets the coordinator test the delivered result against the user's original request after a long implementation. Running Astra at `high` effort for every task assumes a high-tier Codex quota; the recommended step-down is `gpt-6.2-sol` at `high` for routine execution while keeping `gpt-6.3-astra` at `high` for `advisor` (putting everything on `gpt-6.2-sol` `high` is discouraged, and avoid dropping reasoning effort to `medium`).
+The **Gemini coordinator** owns the user's goal, the acceptance criteria and the delivery decision. It sends a bounded brief to the **Codex executor** (example default: GPT-6.3 Astra, high effort), which can edit, run checks and report any gaps. This lets the coordinator test the delivered result against the user's original request after a long implementation. Running Astra at `high` effort for every task assumes a high-tier Codex quota; the recommended step-down is `gpt-6.2-sol` at `high` for routine execution and review while keeping `gpt-6.3-astra` at `high` for `advisor` (putting everything on `gpt-6.2-sol` `high` is discouraged, and avoid dropping reasoning effort to `medium`).
 
 The **advisor** gets one unresolved technical question, the relevant files, competing explanations and evidence from failed attempts. When two model families are available, give both the same brief in fresh contexts and run them **in parallel and blind**. Neither sees the other's answer. In our trials the pair caught more than either advisor alone.
 
@@ -20,7 +20,7 @@ The **advisor** gets one unresolved technical question, the relevant files, comp
 
 The coordinator verifies the cited code and settles disagreements by reading the source or running a check that distinguishes the predictions.
 
-For a risky or substantial change the coordinator starts **two fresh read-only reviewers in parallel** after validation. The example uses GPT-6.2 Sol at high effort for both. Each sees the whole change and has a different focus. Both can find defects outside their focus. The coordinator reproduces each finding and owns the next decision. See the [measured review trade-offs](why/parallel-code-review.md).
+For a risky or substantial change the coordinator starts **two fresh read-only reviewers in parallel** after validation. Both use `gpt-6.3-astra` at `high` by default, or `gpt-6.2-sol` at `high` on a tighter quota. Their helpers stay on `gpt-6.2-sol` at `medium` in either case. Each sees the whole change and has a different focus. Both can find defects outside their focus. The coordinator reproduces each finding and owns the next decision. See the [measured review trade-offs](why/parallel-code-review.md).
 
 For a single subscription, choose the [profile for your harness](layers/1-agent-fixes/single-provider/). It keeps the delivery decision and independent reviews with that provider.
 

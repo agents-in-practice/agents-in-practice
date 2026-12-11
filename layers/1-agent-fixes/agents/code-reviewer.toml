@@ -6,7 +6,7 @@ Do not use for implementing fixes, general codebase exploration, or documentatio
 When launching, provide the objective, constraints, review scope, available acceptance criteria, and validation results.
 """
 
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """
