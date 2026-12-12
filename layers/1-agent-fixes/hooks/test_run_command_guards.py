@@ -132,6 +132,26 @@ class CommandGuardsTest(unittest.TestCase):
                                     env={**os.environ, "PATH": directory})
             self.assertEqual(json.loads(result.stdout), {"decision": "allow"})
 
+    def test_shfmt_without_zsh_uses_bash(self):
+        import shell_calls
+
+        unsupported = b'invalid value "zsh" for flag -ln: unknown shell language variant: "zsh"\nusage: shfmt'
+        results = [subprocess.CompletedProcess([], 2, stderr=unsupported),
+                   subprocess.CompletedProcess([], 0, stdout=b'{"Type":"File"}')]
+        with patch.object(shell_calls.subprocess, "run", side_effect=results) as run:
+            self.assertEqual(shell_calls.parse("true"), {"Type": "File"})
+        self.assertEqual([call.args[0][2] for call in run.call_args_list], ["zsh", "bash"])
+
+    def test_unrelated_zsh_exit_2_does_not_retry_bash(self):
+        import shell_calls
+
+        results = [subprocess.CompletedProcess([], 2, stderr=b"shfmt: internal error\n"),
+                   subprocess.CompletedProcess([], 0, stdout=b'{"Type":"File"}')]
+        with patch.object(shell_calls.subprocess, "run", side_effect=results) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                shell_calls.parse("true")
+        self.assertEqual([call.args[0][2] for call in run.call_args_list], ["zsh"])
+
     @unittest.skipUnless(HAS_NIXOS_HOOK, "requires machine-specific guard")
     def test_all_policies_share_parse(self):
         import shell_calls
@@ -141,10 +161,10 @@ class CommandGuardsTest(unittest.TestCase):
         with (patch.object(rebuild, "no_new_privs", return_value=True),
               patch.object(sys, "stdin", io.StringIO(json.dumps(agy_cmd(command)))),
               patch.object(sys, "stdout", buf),
-              patch.object(shell_calls.subprocess, "run", wraps=subprocess.run) as launched):
+              patch.object(shell_calls, "_parse", wraps=shell_calls._parse) as parse):
             self.assertEqual(guards.main([]), 0)
             self.assertEqual(json.loads(buf.getvalue()), {"decision": "allow"})
-            self.assertEqual(launched.call_count, 1)
+            parse.assert_called_once()
 
     def test_cli_portable_in_isolated_export_dir_allows_and_denies(self):
         with tempfile.TemporaryDirectory() as tmp:

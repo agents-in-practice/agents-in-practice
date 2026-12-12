@@ -1,3 +1,4 @@
+import importlib
 import json
 import os
 import pathlib
@@ -5,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HOOK = pathlib.Path(__file__).with_name("deny-destructive.py")
 PROJECT = "/home/dev/workspace/my-app"
@@ -57,6 +59,7 @@ RECURSIVE_RM_DENIED = [
     ("(for x in a; do :; done); rm -rf /tmp/wt-$x", PROJECT),
     ("f() { cd ~; }; cd /tmp; f; rm -rf build", PROJECT),
     ("false && d=/tmp/x; rm -rf $d", PROJECT),
+    ("cd /tmp || d=/tmp/x; rm -rf $d", PROJECT),
     ("T=$(mktemp -d); source env.sh; rm -rf $T", PROJECT),
     ("x=/tmp/a; for x in b; do :; done; rm -rf $x", PROJECT),
     ("d=/tmp/x; unset d; rm -rf $d/*", PROJECT),
@@ -365,12 +368,7 @@ class DenyDestructiveTest(unittest.TestCase):
             ])
 
     def test_nested_scratch_root_is_protected(self):
-        import importlib.util
-        from unittest import mock
-
-        spec = importlib.util.spec_from_file_location("deny_destructive_mod", HOOK)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
+        mod = importlib.import_module("deny-destructive")
         with mock.patch.object(mod, "scratch_roots", return_value=("/tmp", "/tmp/shm")):
             self.assertFalse(mod.is_scratch_path("/tmp/shm"))
             self.assertFalse(mod.is_scratch_path("/tmp/shm/"))
@@ -518,6 +516,27 @@ class DenyDestructiveTest(unittest.TestCase):
 
     def test_allows_other_commands(self):
         self.assert_allowed(OTHER_ALLOWED)
+
+    def test_binary_command_encodings(self):
+        hook = importlib.import_module("deny-destructive")
+
+        def check(cmd, codes, expected):
+            tree = hook.shell_calls.parse(cmd)
+            with mock.patch.object(hook.shell_calls, "parse", return_value=tree):
+                for code in codes:
+                    with self.subTest(cmd=cmd, code=code):
+                        tree["Stmts"][1]["Cmd"]["Op"] = code
+                        self.assertEqual(hook.command_reason(cmd, PROJECT), expected)
+
+        for operator, codes, cd_reason, assignment_reason in (
+            ("&&", (10, 11, "&&"), None, None),
+            ("||", (11, 12, "||"), None, hook.RM_REASON),
+            ("|", (12, 13, "|"), hook.RM_REASON, hook.RM_REASON),
+            ("|&", (13, 14, "|&"), hook.RM_REASON, hook.RM_REASON),
+            ("&&", (99, "unknown", None), hook.RM_REASON, hook.RM_REASON),
+        ):
+            check(f"echo é; cd /tmp {operator} true; rm -rf build", codes, cd_reason)
+            check(f"echo é; cd /tmp {operator} d=/tmp/x; rm -rf $d", codes, assignment_reason)
 
     def test_leading_cd_into_an_existing_directory(self):
         with tempfile.TemporaryDirectory(dir="/tmp") as scratch:

@@ -199,6 +199,7 @@ def tree_reason(node, source: bytes, judge: Judge, fallback: Fallback) -> str | 
 
 SHFMT_TIMEOUT_SECONDS = 3
 SHFMT_BUDGET_SECONDS = 3.5
+UNSUPPORTED_ZSH = b'invalid value "zsh" for flag -ln: unknown shell language variant: "zsh"'
 
 
 _active_parse = ContextVar("active_parse", default=None)
@@ -253,6 +254,8 @@ def _parse(cmd: str, deadline: float) -> dict | None:
             timeout=min(SHFMT_TIMEOUT_SECONDS, remaining),
             check=False,
         )
+        if dialect == "zsh" and parsed.returncode == 2 and parsed.stderr.startswith(UNSUPPORTED_ZSH):
+            continue
         if parsed.returncode not in (0, 1):
             raise subprocess.CalledProcessError(parsed.returncode, parsed.args)
         if parsed.returncode == 0:

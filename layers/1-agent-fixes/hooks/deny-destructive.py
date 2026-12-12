@@ -76,9 +76,6 @@ BINDERS = {"read", "getopts", "printf", "print", "mapfile", "readarray", "unset"
            "declare", "typeset", "local", "export", "readonly", "integer", "float", "wait"}
 # Syntax whose words are arithmetic, where `name=1` or `name++` sets a variable.
 ARITHMETIC = {"ArithmCmd", "ArithmExp", "CStyleLoop", "LetClause"}
-# shfmt's BinaryCmd operators && and ||: their left side always runs, in the current shell.
-AND, OR = 11, 12
-AND_OR = {AND, OR}
 # More values than this for one word count as unknown.
 MAX_VALUES = 64
 # Commands that delete or destroy the files they name.
@@ -122,7 +119,23 @@ def walk(node):
             yield from walk(item)
 
 
-def and_chain(stmt: dict) -> list[dict]:
+def chain_operator(stmt: dict, source: bytes) -> str | None:
+    cmd = stmt.get("Cmd", {})
+    if cmd.get("Type") != "BinaryCmd":
+        return None
+    op = cmd.get("Op")
+    if op in ("&&", "||"):
+        return op
+    # Numeric codes overlap across shfmt versions: 12 is | in 3.12 and || in 3.13.
+    if type(op) is int:
+        if op in (10, 11) and source.startswith(b"&&", cmd["OpPos"]["Offset"]):
+            return "&&"
+        if op in (11, 12) and source.startswith(b"||", cmd["OpPos"]["Offset"]):
+            return "||"
+    return None
+
+
+def and_chain(stmt: dict, source: bytes) -> list[dict]:
     """The statements of `a && b && c`, where each runs only after the ones before it succeed.
 
     The first is the left end of the statement's && / || chain, which always runs; none for a
@@ -131,10 +144,10 @@ def and_chain(stmt: dict) -> list[dict]:
     if stmt.get("Background"):
         return []
     parts = []
-    while stmt.get("Cmd", {}).get("Type") == "BinaryCmd" and stmt["Cmd"].get("Op") == AND:
+    while chain_operator(stmt, source) == "&&":
         parts.insert(0, stmt["Cmd"]["Y"])
         stmt = stmt["Cmd"]["X"]
-    while stmt.get("Cmd", {}).get("Type") == "BinaryCmd" and stmt["Cmd"].get("Op") in AND_OR:
+    while chain_operator(stmt, source) is not None:
         stmt = stmt["Cmd"]["X"]
     return [stmt, *parts]
 
@@ -146,11 +159,6 @@ def plain_call(stmt: dict) -> dict | None:
         return None
     cmd = stmt.get("Cmd", {})
     return cmd if cmd.get("Type") == "CallExpr" else None
-
-
-def runs_first(stmt: dict) -> dict | None:
-    """The simple command a statement always runs first, in the current shell, else None."""
-    return plain_call(next(iter(and_chain(stmt)), {}))
 
 
 def effective_args(call: dict) -> list[str]:
@@ -221,6 +229,7 @@ class Line:
 
     def __init__(self, tree: dict, cmd: str, cwd: str | None) -> None:
         self.cmd = cmd
+        self.source = cmd.encode()
         self.cwd = cwd if cwd and os.path.isabs(cwd) else None
         # The directory the statement being judged starts with a cd into; judge() moves it into cwd.
         self.anchor: str | None = None
@@ -248,7 +257,7 @@ class Line:
         looping_cd = any(map(is_directory_change, walk(loops)))
         if looping_cd:
             self.cwd = None
-        first = runs_first(stmt)
+        first = plain_call(next(iter(and_chain(stmt, self.source)), {}))
         self.anchor = anchor(first) if self.anchors_hold and not looping_cd and first else None
 
     def trusted_variables(self, tree: dict) -> dict[str, list[str]]:
@@ -277,7 +286,7 @@ class Line:
                 for stmt in block:
                     # An assignment that always runs holds for the rest of its block; one that runs
                     # only when the && chain gets to it, for the rest of the chain.
-                    parts = and_chain(stmt)
+                    parts = and_chain(stmt, self.source)
                     for k, part in enumerate(parts):
                         always = all(map(succeeds, parts[:k]))
                         end = (block if always else [stmt])[-1]["End"]["Offset"]
@@ -761,7 +770,7 @@ def command_reason(cmd: str, cwd: str | None = None) -> str | None:
     line = Line(tree, cmd, cwd)
     for stmt in tree.get("Stmts", []):
         line.start_statement(stmt)
-        if reason := shell_calls.tree_reason(stmt, cmd.encode(), lambda words: judge(words, line), fallback):
+        if reason := shell_calls.tree_reason(stmt, line.source, lambda words: judge(words, line), fallback):
             return reason
     return None
 
