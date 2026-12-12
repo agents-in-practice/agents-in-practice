@@ -20,7 +20,7 @@ The **advisor** gets one unresolved technical question, the relevant files, comp
 
 The coordinator verifies the cited code and settles disagreements by reading the source or running a check that distinguishes the predictions.
 
-For a risky or substantial change the coordinator starts **two fresh read-only reviewers in parallel** after validation. Both use `gpt-6.3-astra` at `high` by default, or `gpt-6.2-sol` at `high` on a tighter quota. Their helpers stay on `gpt-6.2-sol` at `medium` in either case. Each sees the whole change and has a different focus. Both can find defects outside their focus. The coordinator reproduces each finding and owns the next decision. See the [measured review trade-offs](why/parallel-code-review.md).
+For a risky or substantial change the coordinator starts **two fresh read-only reviewers in parallel** after validation. Both use `gpt-6.3-astra` at `high` by default, or `gpt-6.2-sol` at `high` on a tighter quota. Their helpers stay on `gpt-6.3-astra` at `medium` in either case. Each sees the whole change and has a different focus. Both can find defects outside their focus. The coordinator reproduces each finding and owns the next decision. See the [measured review trade-offs](why/parallel-code-review.md).
 
 For a single subscription, choose the [profile for your harness](layers/1-agent-fixes/single-provider/). It keeps the delivery decision and independent reviews with that provider.
 

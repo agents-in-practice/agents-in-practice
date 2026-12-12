@@ -88,7 +88,7 @@ dependency installation, or broad validation suites.
 
 Work alone by default. If the assigned scope has genuinely independent review slices and delegation
 materially shortens the review, launch helpers only through `collaboration.spawn_agent` with
-`model: "gpt-6.2-sol"`, `reasoning_effort: "medium"`, and `fork_turns: "none"`. Do not launch
+`model: "gpt-6.3-astra"`, `reasoning_effort: "medium"`, and `fork_turns: "none"`. Do not launch
 helpers on other models, and tell helpers not to delegate further. Give each helper a
 non-overlapping read-only scope and the same evidence requirements. Personally verify their
 material evidence and consolidate all findings into one review result.
