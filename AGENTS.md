@@ -39,7 +39,7 @@ Inspect all four areas below. Every component must end up installed/adapted, exp
   - `keep-pr-watch.py` requires T3 Code's `unwatch_pull_request` tool and `gh`.
   - `project-doc-budget.py` applies to Codex and Antigravity, not Claude Code.
 - **Skills (`skills/`, 10 total):**
-  - *Stack-specific:* `bun-runtime`, `typescript`, `interface-polish`, `fallow-baselines`.
+  - *Stack-specific:* `bun-runtime`, `typescript`, `interface-polish`, `fallow`.
   - *Cross-stack workflow:* `field-notes`, `rethink`, `socratic-tutor`, `agent-papercuts`, `visual-blueprint`, `github-attachments`.
   Recommend stack skills matching the user's projects, and present the cross-stack skills explicitly so the user can pick which ones they want.
 
