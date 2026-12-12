@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtempDisposableSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { launch, lines, settle, still } from "./page.ts";
 
 // Each fixture comes in a broken and a fixed form; a check that cannot tell them apart proves nothing.
@@ -39,6 +41,43 @@ beforeAll(() => {
   base = `http://127.0.0.1:${server.port}`;
 });
 afterAll(() => server.stop());
+
+test("launch records motion at 60 fps", async () => {
+  using dir = mkdtempDisposableSync(`${tmpdir()}/interface-polish-`);
+  const width = 400;
+  const { page, close } = await launch({ width, height: 400, video: dir.path, fps: 60 });
+  let video;
+  try {
+    await page.setContent('<div style="width:32px;height:300px;background:black"></div>');
+    await page.evaluate(async () => {
+      await document
+        .querySelector("div")!
+        .animate([{ transform: "translateX(0)" }, { transform: "translateX(350px)" }], {
+          duration: 1000,
+          fill: "forwards",
+        }).finished;
+    });
+  } finally {
+    video = await close();
+  }
+  if (!video) throw new Error("Missing recording");
+  expect(await Bun.file(video).exists()).toBe(true);
+  const rate =
+    await Bun.$`ffprobe -v error -select_streams v:0 -show_entries stream=avg_frame_rate -of csv=p=0 ${video}`.text();
+  expect(rate.trim()).toBe("60/1");
+
+  // Count the bar's left edges on one scanline, ignoring repeated frames and compression noise.
+  const scanline = `format=gray,crop=${width}:1:0:200`;
+  const { stdout } =
+    await Bun.$`ffmpeg -v error -i ${video} -vf ${scanline} -fps_mode passthrough -f rawvideo -`.quiet();
+  const positions = new Set<number>();
+  for (let i = 0; i < stdout.length; i += width) {
+    const x = stdout.subarray(i, i + width).findIndex((pixel) => pixel < 128);
+    if (x >= 0) positions.add(x);
+  }
+  // A second at 25 fps can include 27 positions with the endpoints.
+  expect(positions.size).toBeGreaterThan(30);
+}, 30_000);
 
 test("settle catches the snap at the end of an animation and passes the fixed one", async () => {
   const { page, close } = await launch({ width: 400, height: 400 });

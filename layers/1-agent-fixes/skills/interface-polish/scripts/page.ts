@@ -8,6 +8,8 @@ export interface LaunchOptions {
   height?: number;
   /** Directory for a video of the whole session; `close()` returns its path. */
   video?: string;
+  /** Video frame rate. Playwright defaults to 25 fps when omitted. */
+  fps?: number;
   /** Screenshots taken with reduced motion catch nothing mid-animation. */
   reducedMotion?: boolean;
   /** A touch phone: mobile viewport meta and touch events. */
@@ -15,6 +17,9 @@ export interface LaunchOptions {
 }
 
 export async function launch(options: LaunchOptions = {}) {
+  const { video: dir, fps } = options;
+  if (dir && fps !== undefined && (!Number.isInteger(fps) || fps <= 0))
+    throw new RangeError("Video fps must be a positive integer");
   const executablePath =
     process.env.CHROME ?? Bun.which("google-chrome-stable") ?? Bun.which("chromium");
   if (!executablePath) throw new Error("Chrome not found: set CHROME to the browser's path");
@@ -26,7 +31,7 @@ export async function launch(options: LaunchOptions = {}) {
     reducedMotion: options.reducedMotion ? "reduce" : "no-preference",
     isMobile: options.mobile ?? false,
     hasTouch: options.mobile ?? false,
-    recordVideo: options.video ? { dir: options.video, size } : undefined,
+    recordVideo: dir ? { dir, size, ...(fps !== undefined && { fps }) } : undefined,
   });
   const page = await context.newPage();
   return {
