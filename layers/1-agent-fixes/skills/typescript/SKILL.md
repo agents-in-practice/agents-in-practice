@@ -33,7 +33,7 @@ For `svelte-check@4.8.0+`: whenever `typescript` is `>=7.1`, `svelte-check` auto
 ## `bun check` vs `tsc`
 
 `bun check` runs Bun's built-in Rust typechecker (TS 7 semantics, bundled libs, zero `typescript` dependency), with four key differences from `tsc`:
-- **Check-only:** never emits `.js` or `.d.ts` (keep `tsc` for declaration emit; writes `tsconfig.bun-check.tsbuildinfo`).
+- **Check-only:** never emits `.js` or `.d.ts` (use `bun build --dts` or `tsc` for declaration emit; writes `tsconfig.bun-check.tsbuildinfo`).
 - **No `--watch` flag on `bun check`:** use `bun --watch --check <entry>` or `bun test --watch --check`.
 - **Project references and file args:** `bun check` follows a references-only `tsconfig.json` without `-b`, reads referenced projects directly from source without prior `.d.ts` builds (no `TS6305`), and allows `bun check src/file.ts` alongside `tsconfig.json` (no `TS5112`).
 - **Plugins and dynamic imports:** ignores TS language-service `plugins` in `tsconfig.json` (supports `--runExternalCode` for 7.1 `contentMappers`); `--check` on `run`/`test`/`build` checks static imports only and misses `new Worker()`, dynamic `import(expr)`, and `require()`.
